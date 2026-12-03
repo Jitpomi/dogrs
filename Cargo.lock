@@ -555,7 +555,7 @@ dependencies = [
 
 [[package]]
 name = "auth-demo"
-version = "0.1.0"
+version = "0.5.0"
 dependencies = [
  "actix-web",
  "anyhow",
@@ -1321,7 +1321,7 @@ dependencies = [
 
 [[package]]
 name = "blog"
-version = "0.1.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1438,7 +1438,7 @@ dependencies = [
 
 [[package]]
 name = "calendar"
-version = "0.1.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -2768,7 +2768,7 @@ dependencies = [
 
 [[package]]
 name = "fleet-queue"
-version = "0.1.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -3294,7 +3294,7 @@ dependencies = [
 
 [[package]]
 name = "hosted-system"
-version = "0.1.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -3684,7 +3684,7 @@ checksum = "14c00403deb17c3221a1fe4fb571b9ed0370b3dcd116553c77fa294a3d918699"
 
 [[package]]
 name = "iot-devices"
-version = "0.1.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -5099,7 +5099,7 @@ checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 
 [[package]]
 name = "music-blobs"
-version = "0.1.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -7654,7 +7654,7 @@ checksum = "199905e6153d6405f9728fe44daace35f8f837bbf830bb6e85fbd5828709a886"
 
 [[package]]
 name = "social-typedb"
-version = "0.1.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -8773,7 +8773,7 @@ dependencies = [
 
 [[package]]
 name = "transport-demo"
-version = "0.1.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "async-trait",

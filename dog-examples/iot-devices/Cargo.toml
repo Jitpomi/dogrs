@@ -1,12 +1,12 @@
 [package]
 publish = false
 name = "iot-devices"
-version = "0.1.0"
+version = "0.5.0"
 edition = "2021"
 
 [dependencies]
-dog-core = { path = "../../dog-core", features = ["json"] }
-dog-transport = { path = "../../dog-transport", features = ["http"] }
+dog-core = { path = "../../dog-core", version = "0.5.0", features = ["json"] }
+dog-transport = { path = "../../dog-transport", version = "0.5.0", features = ["http"] }
 axum = { version = "0.8.9", features = ["macros", "json", "ws"] }
 tokio = { version = "1.52.3", features = ["macros", "rt-multi-thread", "time"] }
 serde = { version = "1.0.228", features = ["derive"] }

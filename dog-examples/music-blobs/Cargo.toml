@@ -1,14 +1,14 @@
 [package]
 publish = false
 name = "music-blobs"
-version = "0.1.0"
+version = "0.5.0"
 edition = "2021"
 
 [dependencies]
 # DogRS ecosystem
-dog-core = { path = "../../dog-core" }
-dog-transport = { path = "../../dog-transport", features = ["http"] }
-dog-blob = { path = "../../dog-blob", features = ["s3"] }
+dog-core = { path = "../../dog-core", version = "0.5.0" }
+dog-transport = { path = "../../dog-transport", version = "0.5.0", features = ["http"] }
+dog-blob = { path = "../../dog-blob", version = "0.5.0", features = ["s3"] }
 
 # Web framework
 axum = { version = "0.8.9", features = ["multipart"] }

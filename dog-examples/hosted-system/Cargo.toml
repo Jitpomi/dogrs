@@ -1,6 +1,6 @@
 [package]
 name = "hosted-system"
-version = "0.1.0"
+version = "0.5.0"
 edition = "2021"
 publish = false
 
@@ -9,10 +9,10 @@ futures = "0.3"
 anyhow = "1"
 async-trait = "0.1"
 axum = "0.8"
-dog-core = { path = "../../dog-core" }
-dog-schema = { path = "../../dog-schema" }
-dog-transport = { path = "../../dog-transport", features = ["http"] }
-dog-queue = { path = "../../dog-queue", features = ["postgres"] }
+dog-core = { path = "../../dog-core", version = "0.5.0" }
+dog-schema = { path = "../../dog-schema", version = "0.5.0" }
+dog-transport = { path = "../../dog-transport", version = "0.5.0", features = ["http"] }
+dog-queue = { path = "../../dog-queue", version = "0.5.0", features = ["postgres"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["full"] }

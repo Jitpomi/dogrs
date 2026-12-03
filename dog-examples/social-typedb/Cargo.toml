@@ -1,17 +1,17 @@
 [package]
 publish = false
 name = "social-typedb"
-version = "0.1.0"
+version = "0.5.0"
 edition = "2021"
 
 [dependencies]
 anyhow = "1"
 async-trait = "0.1"
-dog-transport = { path = "../../dog-transport", features = ["http"] }
+dog-transport = { path = "../../dog-transport", version = "0.5.0", features = ["http"] }
 axum = { version = "0.8.9", features = ["macros", "json"] }
-dog-core = { path = "../../dog-core", features = ["json", "adapters"] }
-dog-schema = { path = "../../dog-schema" }
-dog-typedb = { path = "../../dog-typedb" }
+dog-core = { path = "../../dog-core", version = "0.5.0", features = ["json", "adapters"] }
+dog-schema = { path = "../../dog-schema", version = "0.5.0" }
+dog-typedb = { path = "../../dog-typedb", version = "0.5.0" }
 dotenvy = "0.15.7"
 futures = "0.3"
 serde = { version = "1", features = ["derive"] }
