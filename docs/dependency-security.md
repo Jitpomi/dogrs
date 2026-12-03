@@ -47,9 +47,9 @@ packages. JITPOMI owns the following compatibility branches and their maintenanc
 - TypeDB protocol 3.13.4: `Jitpomi/typedb-protocol` at `2644e0d`, selected by the
   driver. Tonic/Prost generation uses unchanged protobuf definitions and a
   registry-provided protoc. TLS tests reject untrusted roots and wrong names.
-- Postcard 1.1.3: `Jitpomi/postcard` at `d3df0e1`. Fixed-capacity serialization
-  uses heapless 0.8 and portable-atomic, preserving its wire encoding, feature
-  names and overflow behavior. Public heapless return values are now 0.8 types;
+- Postcard 1.1.3: `Jitpomi/postcard` at `19366ad`. Fixed-capacity serialization
+  uses heapless 0.9.4 and portable-atomic, preserving its wire encoding, feature
+  names and overflow behavior. Public heapless return values are now 0.9 types;
   callers directly naming the older type must update their dependency.
 - Netlink core 0.8.2: `Jitpomi/netlink-packet-core` at `8d50a3e`. Its implementation
   and exported macros use maintained pastey. Upstream parser/packet tests and
