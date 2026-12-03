@@ -470,41 +470,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "async-nats"
-version = "0.53.0"
-source = "git+https://github.com/nats-io/nats.rs?rev=02b7321afb10507a58d55127ef0aa73b072a4f48#02b7321afb10507a58d55127ef0aa73b072a4f48"
-dependencies = [
- "base64 0.22.1",
- "bytes",
- "futures-util",
- "memchr",
- "nkeys",
- "nuid",
- "pin-project",
- "portable-atomic",
- "rand 0.10.4",
- "regex",
- "ring",
- "rustls-native-certs",
- "rustls-pki-types",
- "rustls-webpki",
- "serde",
- "serde_json",
- "serde_nanos",
- "serde_repr",
- "thiserror 2.0.21",
- "time",
- "tokio",
- "tokio-rustls",
- "tokio-stream",
- "tokio-util",
- "tokio-websockets",
- "tracing",
- "tryhard",
- "url",
-]
-
-[[package]]
 name = "async-rs"
 version = "0.8.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1190,24 +1155,6 @@ checksum = "cffb0e931875b666fc4fcb20fee52e9bbd1ef836fd9e9e04ec21555f9f85f7ef"
 dependencies = [
  "fastrand",
  "gloo-timers",
- "tokio",
-]
-
-[[package]]
-name = "bao-tree"
-version = "0.17.0"
-source = "git+https://github.com/n0-computer/bao-tree?rev=d50f2b2ce4b2477f9c7bfa3c452914b9bc66b334#d50f2b2ce4b2477f9c7bfa3c452914b9bc66b334"
-dependencies = [
- "blake3",
- "bytes",
- "futures-lite",
- "genawaiter",
- "iroh-io",
- "positioned-io",
- "range-collections",
- "self_cell",
- "serde",
- "smallvec",
  "tokio",
 ]
 
@@ -2338,7 +2285,7 @@ dependencies = [
  "async-trait",
  "dog-auth",
  "dog-core",
- "oauth2",
+ "jitpomi-oauth2",
  "reqwest 0.12.28",
  "serde",
  "serde_json",
@@ -2410,7 +2357,6 @@ dependencies = [
 name = "dog-queue"
 version = "0.5.0"
 dependencies = [
- "async-nats",
  "async-trait",
  "aws-sdk-sqs",
  "axum",
@@ -2420,11 +2366,13 @@ dependencies = [
  "dashmap",
  "futures",
  "futures-core",
- "google-cloud-auth",
- "google-cloud-pubsub",
  "jiff 0.2.46",
  "jiff 1.1.0",
  "jiff-cron",
+ "jitpomi-async-nats",
+ "jitpomi-google-cloud-auth",
+ "jitpomi-google-cloud-pubsub",
+ "jitpomi-rskafka",
  "lapin",
  "opentelemetry 0.32.0",
  "opentelemetry_sdk 0.32.1",
@@ -2435,7 +2383,6 @@ dependencies = [
  "rdkafka",
  "redis",
  "rmp-serde",
- "rskafka",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -2507,9 +2454,9 @@ dependencies = [
  "http 1.5.0",
  "http-body",
  "http-body-util",
- "iroh",
- "iroh-blobs",
- "postcard",
+ "jitpomi-iroh",
+ "jitpomi-iroh-blobs",
+ "jitpomi-postcard",
  "prost",
  "protoc-bin-vendored",
  "reqwest 0.12.28",
@@ -2540,6 +2487,8 @@ dependencies = [
  "dog-core",
  "dog-transport",
  "futures",
+ "jitpomi-typedb-driver",
+ "jitpomi-typeql",
  "regex",
  "reqwest 0.13.5",
  "serde",
@@ -2547,8 +2496,6 @@ dependencies = [
  "tempfile",
  "time",
  "tokio",
- "typedb-driver",
- "typeql",
  "uuid",
 ]
 
@@ -2711,7 +2658,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2832,6 +2779,7 @@ dependencies = [
  "dog-typedb",
  "dotenvy",
  "jiff 1.1.0",
+ "jitpomi-typedb-driver",
  "reqwest 0.13.5",
  "serde",
  "serde_json",
@@ -2839,7 +2787,6 @@ dependencies = [
  "tokio-postgres",
  "tokio-stream",
  "tower-http",
- "typedb-driver",
  "urlencoding",
 ]
 
@@ -3130,197 +3077,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "google-cloud-api"
-version = "1.8.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4212525a72252d4d5359dfc0b19dd8039cb898f54458fb6357f56162c5b35a33"
-dependencies = [
- "bytes",
- "google-cloud-wkt",
- "serde",
- "serde_json",
- "serde_with",
-]
-
-[[package]]
-name = "google-cloud-auth"
-version = "1.19.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "76c32ec5fc751fadaad12f9d135ac1e2672d28fa84190319d654c99075699b22"
-dependencies = [
- "async-trait",
- "aws-lc-rs",
- "base64 0.23.1",
- "bytes",
- "google-cloud-gax",
- "hex",
- "hmac 0.13.0",
- "http 1.5.0",
- "jiff 0.2.46",
- "jsonwebtoken 11.1.0",
- "reqwest 0.13.5",
- "rustc_version",
- "rustls",
- "rustls-pki-types",
- "serde",
- "serde_json",
- "sha2 0.11.1",
- "thiserror 2.0.21",
- "time",
- "tokio",
- "url",
-]
-
-[[package]]
-name = "google-cloud-gax"
-version = "1.15.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fc64ee071c0d22cb68662b454f1bea5424506cafeaddc51260fbc585bac1d29d"
-dependencies = [
- "bytes",
- "futures",
- "google-cloud-rpc",
- "google-cloud-wkt",
- "http 1.5.0",
- "pin-project",
- "rand 0.10.4",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tokio-stream",
-]
-
-[[package]]
-name = "google-cloud-gax-internal"
-version = "0.7.22"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1a289ddad42a31682034b6359b1837cd2b529487491ae64dc4e9930a9d0152f2"
-dependencies = [
- "bytes",
- "futures",
- "google-cloud-api",
- "google-cloud-auth",
- "google-cloud-gax",
- "google-cloud-rpc",
- "google-cloud-wkt",
- "h2",
- "http 1.5.0",
- "http-body",
- "http-body-util",
- "hyper",
- "lazy_static",
- "opentelemetry 0.33.1",
- "opentelemetry-semantic-conventions",
- "opentelemetry_sdk 0.33.1",
- "percent-encoding",
- "pin-project",
- "prost",
- "prost-types",
- "reqwest 0.13.5",
- "rustc_version",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tokio-stream",
- "tonic",
- "tonic-prost",
- "tower 0.5.3",
- "tracing",
- "tracing-opentelemetry 0.34.0",
-]
-
-[[package]]
-name = "google-cloud-iam-v1"
-version = "1.13.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "48f0895fa7b7bd70629ae58daaa962677e93a72c251b2f297bc058a035940821"
-dependencies = [
- "async-trait",
- "bytes",
- "google-cloud-gax",
- "google-cloud-gax-internal",
- "google-cloud-type",
- "google-cloud-wkt",
- "serde",
- "serde_json",
- "serde_with",
- "tracing",
-]
-
-[[package]]
-name = "google-cloud-pubsub"
-version = "1.8.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "617c2470dc2caa06e40573699c58c18f33a482e9980db16e8bf628a177b2b299"
-dependencies = [
- "async-trait",
- "base64 0.23.1",
- "bytes",
- "futures",
- "google-cloud-auth",
- "google-cloud-gax",
- "google-cloud-gax-internal",
- "google-cloud-iam-v1",
- "google-cloud-wkt",
- "http 1.5.0",
- "prost",
- "prost-types",
- "serde",
- "serde_json",
- "serde_with",
- "thiserror 2.0.21",
- "tokio",
- "tokio-stream",
- "tokio-util",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "google-cloud-rpc"
-version = "1.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e2162c08a89118130979ba261080e960e44cdcb2d6e2ab8ca9b1da245285d353"
-dependencies = [
- "bytes",
- "google-cloud-wkt",
- "serde",
- "serde_json",
- "serde_with",
-]
-
-[[package]]
-name = "google-cloud-type"
-version = "1.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63acc3a92a85f96bab021c3a3e29b53bbacc97651e1b524d4c2991960a63eb82"
-dependencies = [
- "bytes",
- "google-cloud-wkt",
- "serde",
- "serde_json",
- "serde_with",
-]
-
-[[package]]
-name = "google-cloud-wkt"
-version = "1.11.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "75d00ec306dbc2cf7adf222409ec22515c39308124e3d357ecb163ffa61172ba"
-dependencies = [
- "base64 0.23.1",
- "bytes",
- "serde",
- "serde_json",
- "serde_with",
- "thiserror 2.0.21",
- "time",
- "url",
-]
-
-[[package]]
 name = "group"
 version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3541,7 +3297,6 @@ name = "hosted-system"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "async-nats",
  "async-trait",
  "aws-sdk-sqs",
  "axum",
@@ -3550,11 +3305,12 @@ dependencies = [
  "dog-schema",
  "dog-transport",
  "futures",
- "google-cloud-pubsub",
+ "jitpomi-async-nats",
+ "jitpomi-google-cloud-pubsub",
+ "jitpomi-rskafka",
  "lapin",
  "rdkafka",
  "redis",
- "rskafka",
  "rustls",
  "rustls-pki-types",
  "serde",
@@ -3971,56 +3727,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "iroh"
-version = "1.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e3689cab508af9bcef7816c1201b403595ec6aa20e7d15e1f9683bb4be4a5b17"
-dependencies = [
- "backon",
- "blake3",
- "bytes",
- "cfg_aliases",
- "ctutils",
- "data-encoding",
- "derive_more",
- "ed25519-dalek",
- "futures-util",
- "getrandom 0.4.3",
- "http 1.5.0",
- "ipnet",
- "iroh-base",
- "iroh-dns",
- "iroh-metrics",
- "iroh-relay",
- "n0-error",
- "n0-future",
- "n0-watcher",
- "netwatch",
- "noq",
- "noq-proto",
- "noq-udp",
- "papaya",
- "pin-project",
- "portable-atomic",
- "portmapper",
- "rand 0.10.4",
- "reqwest 0.13.5",
- "rustc-hash",
- "rustls",
- "rustls-pki-types",
- "serde",
- "smallvec",
- "strum",
- "time",
- "tokio",
- "tokio-stream",
- "tokio-util",
- "tracing",
- "url",
- "wasm-bindgen-futures",
-]
-
-[[package]]
 name = "iroh-base"
 version = "1.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4037,47 +3743,6 @@ dependencies = [
  "serde",
  "url",
  "zeroize",
-]
-
-[[package]]
-name = "iroh-blobs"
-version = "0.105.0"
-source = "git+https://github.com/Jitpomi/iroh-blobs?rev=ff6fbffa89e02617400cc4f081dc12053767e23f#ff6fbffa89e02617400cc4f081dc12053767e23f"
-dependencies = [
- "bao-tree",
- "bytes",
- "cfg_aliases",
- "constant_time_eq",
- "data-encoding",
- "derive_more",
- "genawaiter",
- "getrandom 0.4.3",
- "hex",
- "iroh",
- "iroh-base",
- "iroh-io",
- "iroh-metrics",
- "iroh-tickets",
- "iroh-util",
- "irpc",
- "libc",
- "n0-error",
- "n0-future",
- "nested_enum_utils",
- "noq",
- "postcard",
- "rand 0.10.4",
- "range-collections",
- "redb",
- "ref-cast",
- "reflink-copy",
- "self_cell",
- "serde",
- "smallvec",
- "time",
- "tokio",
- "tracing",
- "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4141,102 +3806,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
-]
-
-[[package]]
-name = "iroh-relay"
-version = "1.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7e5589e7c1475700686603a970275687f760df853bc6525c7eb1347aa31d7230"
-dependencies = [
- "blake3",
- "bytes",
- "cfg_aliases",
- "data-encoding",
- "derive_more",
- "getrandom 0.4.3",
- "http 1.5.0",
- "http-body-util",
- "hyper",
- "hyper-util",
- "iroh-base",
- "iroh-dns",
- "iroh-metrics",
- "lru",
- "n0-error",
- "n0-future",
- "noq",
- "noq-proto",
- "num_enum",
- "percent-encoding",
- "pin-project",
- "postcard",
- "rand 0.10.4",
- "reqwest 0.13.5",
- "rustls",
- "rustls-pki-types",
- "serde",
- "serde_bytes",
- "strum",
- "tokio",
- "tokio-rustls",
- "tokio-util",
- "tokio-websockets",
- "tracing",
- "url",
- "webpki-roots",
- "ws_stream_wasm",
-]
-
-[[package]]
-name = "iroh-tickets"
-version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "da53233419ca36bf521ed45683b7748366f9b233032891eefc2d70567a84ac54"
-dependencies = [
- "data-encoding",
- "derive_more",
- "iroh-base",
- "n0-error",
- "postcard",
- "serde",
-]
-
-[[package]]
-name = "iroh-util"
-version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "889d5cc9da2eaac9f63657237c491db17d1fe9fffdc7c0f2f0e04c49d5d45053"
-dependencies = [
- "derive_more",
- "iroh",
- "n0-error",
- "n0-future",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "irpc"
-version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fecfcc2a6db86a2a0c1d8138fd58cd83e882e9923cb9e4faf5962ffa2b5a6f7e"
-dependencies = [
- "derive_more",
- "futures-buffered",
- "futures-util",
- "irpc-derive",
- "n0-error",
- "n0-future",
- "noq",
- "postcard",
- "rcgen",
- "rustls",
- "serde",
- "smallvec",
- "tokio",
- "tokio-util",
- "tracing",
 ]
 
 [[package]]
@@ -4402,6 +3971,711 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dc65b284afcfa8f6cf189c7274c805505314a7ab975c60e1f548bff56525420e"
 dependencies = [
  "jiff-tzdb 1.0.0",
+]
+
+[[package]]
+name = "jitpomi-async-nats"
+version = "0.53.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dd1d81e06bf46b58ba6cc2db46ffbf4e06ac8db44767b8141e94219d44c5cc51"
+dependencies = [
+ "base64 0.22.1",
+ "bytes",
+ "futures-util",
+ "memchr",
+ "nkeys",
+ "nuid",
+ "pin-project",
+ "portable-atomic",
+ "rand 0.10.4",
+ "regex",
+ "ring",
+ "rustls-native-certs",
+ "rustls-pki-types",
+ "rustls-webpki",
+ "serde",
+ "serde_json",
+ "serde_nanos",
+ "serde_repr",
+ "thiserror 2.0.21",
+ "time",
+ "tokio",
+ "tokio-rustls",
+ "tokio-stream",
+ "tokio-util",
+ "tokio-websockets",
+ "tracing",
+ "tryhard",
+ "url",
+]
+
+[[package]]
+name = "jitpomi-bao-tree"
+version = "0.17.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "af314c3da230e51c19038c72bcae7635c2470222d4281e76574bc80e88ff27b4"
+dependencies = [
+ "blake3",
+ "bytes",
+ "futures-lite",
+ "genawaiter",
+ "iroh-io",
+ "positioned-io",
+ "range-collections",
+ "self_cell",
+ "serde",
+ "smallvec",
+ "tokio",
+]
+
+[[package]]
+name = "jitpomi-google-cloud-api"
+version = "1.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e8c687f255aec0dee13baaa781c87efc9eafadc741d3dcbcc8e23811636b2b51"
+dependencies = [
+ "bytes",
+ "jitpomi-google-cloud-wkt",
+ "jitpomi-serde-with",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "jitpomi-google-cloud-auth"
+version = "1.19.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "185002848d4f436d6e9dc441c0d2c7a61a5c70bfe8e84a171f198f5f42c8218e"
+dependencies = [
+ "async-trait",
+ "aws-lc-rs",
+ "base64 0.23.1",
+ "bytes",
+ "hex",
+ "hmac 0.13.0",
+ "http 1.5.0",
+ "jiff 0.2.46",
+ "jitpomi-google-cloud-gax",
+ "jsonwebtoken 11.1.0",
+ "reqwest 0.13.5",
+ "rustc_version",
+ "rustls",
+ "rustls-pki-types",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "thiserror 2.0.21",
+ "time",
+ "tokio",
+ "url",
+]
+
+[[package]]
+name = "jitpomi-google-cloud-gax"
+version = "1.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eec0a6a89bcfcfb4703ffd8b6e1c720366db6e7e101476db114c44dfc2a97b55"
+dependencies = [
+ "bytes",
+ "futures",
+ "http 1.5.0",
+ "jitpomi-google-cloud-rpc",
+ "jitpomi-google-cloud-wkt",
+ "pin-project",
+ "rand 0.10.4",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-stream",
+]
+
+[[package]]
+name = "jitpomi-google-cloud-gax-internal"
+version = "0.7.22"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "455055e3abcf373c2b7b5ba84f5447d4ccf39c001fee54ca533393f142042f34"
+dependencies = [
+ "bytes",
+ "futures",
+ "h2",
+ "http 1.5.0",
+ "http-body",
+ "http-body-util",
+ "hyper",
+ "jitpomi-google-cloud-api",
+ "jitpomi-google-cloud-auth",
+ "jitpomi-google-cloud-gax",
+ "jitpomi-google-cloud-rpc",
+ "jitpomi-google-cloud-wkt",
+ "lazy_static",
+ "opentelemetry 0.33.1",
+ "opentelemetry-semantic-conventions",
+ "opentelemetry_sdk 0.33.1",
+ "percent-encoding",
+ "pin-project",
+ "prost",
+ "prost-types",
+ "reqwest 0.13.5",
+ "rustc_version",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-stream",
+ "tonic",
+ "tonic-prost",
+ "tower 0.5.3",
+ "tracing",
+ "tracing-opentelemetry 0.34.0",
+]
+
+[[package]]
+name = "jitpomi-google-cloud-iam-v1"
+version = "1.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "44107650df0c18d02e4dad43b8c128638bf413aad1695f680db41645bdfa151f"
+dependencies = [
+ "async-trait",
+ "bytes",
+ "jitpomi-google-cloud-gax",
+ "jitpomi-google-cloud-gax-internal",
+ "jitpomi-google-cloud-type",
+ "jitpomi-google-cloud-wkt",
+ "jitpomi-serde-with",
+ "serde",
+ "serde_json",
+ "tracing",
+]
+
+[[package]]
+name = "jitpomi-google-cloud-pubsub"
+version = "1.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6b38ef25ebb4e6b6e7da00edda6a105b9e05e6505f5dbd6ff007be3f1c5d1ecc"
+dependencies = [
+ "async-trait",
+ "base64 0.23.1",
+ "bytes",
+ "futures",
+ "http 1.5.0",
+ "jitpomi-google-cloud-auth",
+ "jitpomi-google-cloud-gax",
+ "jitpomi-google-cloud-gax-internal",
+ "jitpomi-google-cloud-iam-v1",
+ "jitpomi-google-cloud-wkt",
+ "jitpomi-serde-with",
+ "prost",
+ "prost-types",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-stream",
+ "tokio-util",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "jitpomi-google-cloud-rpc"
+version = "1.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3a911337b64c36080ef19410bdf1614456db67e500cf28685d10b0cc3dd0e673"
+dependencies = [
+ "bytes",
+ "jitpomi-google-cloud-wkt",
+ "jitpomi-serde-with",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "jitpomi-google-cloud-type"
+version = "1.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c25fb17da4dfbdeb8c9e16bd12e1058e47d263a5c6c71a9104c6c99b5a3111eb"
+dependencies = [
+ "bytes",
+ "jitpomi-google-cloud-wkt",
+ "jitpomi-serde-with",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "jitpomi-google-cloud-wkt"
+version = "1.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "65431511b6dd38f5b74a7c35eb8030115872d1dfd3b51836d3f28d238f800ace"
+dependencies = [
+ "base64 0.23.1",
+ "bytes",
+ "jitpomi-serde-with",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "time",
+ "url",
+]
+
+[[package]]
+name = "jitpomi-iroh"
+version = "1.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "576e8c5f706fce46d5ab72ebfc56cc13f3e93ef203e161f917f14a55b85aea9f"
+dependencies = [
+ "backon",
+ "blake3",
+ "bytes",
+ "cfg_aliases",
+ "ctutils",
+ "data-encoding",
+ "derive_more",
+ "ed25519-dalek",
+ "futures-util",
+ "getrandom 0.4.3",
+ "http 1.5.0",
+ "ipnet",
+ "iroh-base",
+ "iroh-dns",
+ "iroh-metrics",
+ "jitpomi-iroh-relay",
+ "jitpomi-netwatch",
+ "jitpomi-portmapper",
+ "n0-error",
+ "n0-future",
+ "n0-watcher",
+ "noq",
+ "noq-proto",
+ "noq-udp",
+ "papaya",
+ "pin-project",
+ "portable-atomic",
+ "rand 0.10.4",
+ "reqwest 0.13.5",
+ "rustc-hash",
+ "rustls",
+ "rustls-pki-types",
+ "serde",
+ "smallvec",
+ "strum",
+ "time",
+ "tokio",
+ "tokio-stream",
+ "tokio-util",
+ "tracing",
+ "url",
+ "wasm-bindgen-futures",
+]
+
+[[package]]
+name = "jitpomi-iroh-blobs"
+version = "0.105.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6e0177f83f35d8fd63e755519bd764f74c7b633516b4af6ed5e827980f0b5a1b"
+dependencies = [
+ "bytes",
+ "cfg_aliases",
+ "constant_time_eq",
+ "data-encoding",
+ "derive_more",
+ "genawaiter",
+ "getrandom 0.4.3",
+ "hex",
+ "iroh-base",
+ "iroh-io",
+ "iroh-metrics",
+ "jitpomi-bao-tree",
+ "jitpomi-iroh",
+ "jitpomi-iroh-tickets",
+ "jitpomi-iroh-util",
+ "jitpomi-irpc",
+ "jitpomi-postcard",
+ "libc",
+ "n0-error",
+ "n0-future",
+ "nested_enum_utils",
+ "noq",
+ "rand 0.10.4",
+ "range-collections",
+ "redb",
+ "ref-cast",
+ "reflink-copy",
+ "self_cell",
+ "serde",
+ "smallvec",
+ "time",
+ "tokio",
+ "tracing",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "jitpomi-iroh-relay"
+version = "1.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9fc681adb15ccbb0602676b2975cc00da662e2146cd0279312073615a9479f51"
+dependencies = [
+ "blake3",
+ "bytes",
+ "cfg_aliases",
+ "data-encoding",
+ "derive_more",
+ "getrandom 0.4.3",
+ "http 1.5.0",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "iroh-base",
+ "iroh-dns",
+ "iroh-metrics",
+ "jitpomi-postcard",
+ "lru",
+ "n0-error",
+ "n0-future",
+ "noq",
+ "noq-proto",
+ "num_enum",
+ "percent-encoding",
+ "pin-project",
+ "rand 0.10.4",
+ "reqwest 0.13.5",
+ "rustls",
+ "rustls-pki-types",
+ "serde",
+ "serde_bytes",
+ "strum",
+ "tokio",
+ "tokio-rustls",
+ "tokio-util",
+ "tokio-websockets",
+ "tracing",
+ "url",
+ "webpki-roots",
+ "ws_stream_wasm",
+]
+
+[[package]]
+name = "jitpomi-iroh-tickets"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77caad188b4811ba5546df12ef23aae46e266bd01e1c3e9a7e0e044732754197"
+dependencies = [
+ "data-encoding",
+ "derive_more",
+ "iroh-base",
+ "jitpomi-postcard",
+ "n0-error",
+ "serde",
+]
+
+[[package]]
+name = "jitpomi-iroh-util"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7a52c8a4aef8e3a4645b5c4f8c272c9820f380946f64fc76675fd1ed33eb99b5"
+dependencies = [
+ "derive_more",
+ "jitpomi-iroh",
+ "n0-error",
+ "n0-future",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "jitpomi-irpc"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b7976878d12b69dc9839c46d73f3ad2f209dd1c0ccef2b3c6fc110c1e6b58e3b"
+dependencies = [
+ "derive_more",
+ "futures-buffered",
+ "futures-util",
+ "irpc-derive",
+ "jitpomi-postcard",
+ "n0-error",
+ "n0-future",
+ "noq",
+ "rcgen",
+ "rustls",
+ "serde",
+ "smallvec",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
+name = "jitpomi-netdev"
+version = "0.45.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6411a07cb415f0584ed2dfcb91e400697242e69f42f82275d281f8d624486f32"
+dependencies = [
+ "block2",
+ "dispatch2",
+ "dlopen2",
+ "ipnet",
+ "jitpomi-netlink-packet-core",
+ "jitpomi-netlink-packet-route",
+ "jni 0.21.1",
+ "libc",
+ "mac-addr",
+ "ndk-context",
+ "netlink-sys",
+ "objc2",
+ "objc2-core-foundation",
+ "objc2-core-wlan",
+ "objc2-foundation",
+ "objc2-system-configuration",
+ "once_cell",
+ "plist",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "jitpomi-netlink-packet-core"
+version = "0.8.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "077d2eb8e1a0b52c4d9126f667f67b8584d97eaae00ec2edf2c4a0bca155ae68"
+dependencies = [
+ "pastey",
+]
+
+[[package]]
+name = "jitpomi-netlink-packet-route"
+version = "0.31.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2e3c4e3ca72e7c79b6bc09c1eca7133fa08f16c1d7df08c711e6c9bf210356ab"
+dependencies = [
+ "bitflags",
+ "jitpomi-netlink-packet-core",
+ "libc",
+ "log",
+]
+
+[[package]]
+name = "jitpomi-netlink-proto"
+version = "0.12.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c697493a7f244dad72ebd22b357c05dece2596f5bea9d96f636dcbe0e11180b3"
+dependencies = [
+ "bytes",
+ "futures-channel",
+ "futures-util",
+ "jitpomi-netlink-packet-core",
+ "log",
+ "netlink-sys",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "jitpomi-netwatch"
+version = "0.19.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d2de5f6daa1bbf1e22edaa81521189799025046df7bfc55fa23b787610c7e31a"
+dependencies = [
+ "atomic-waker",
+ "bytes",
+ "cfg_aliases",
+ "derive_more",
+ "ipnet",
+ "jitpomi-netdev",
+ "jitpomi-netlink-packet-core",
+ "jitpomi-netlink-packet-route",
+ "jitpomi-netlink-proto",
+ "js-sys",
+ "libc",
+ "n0-error",
+ "n0-future",
+ "n0-watcher",
+ "netlink-sys",
+ "noq-udp",
+ "objc2-core-foundation",
+ "objc2-system-configuration",
+ "pin-project-lite",
+ "serde",
+ "socket2",
+ "time",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "web-sys",
+ "windows",
+ "windows-result 0.4.1",
+ "wmi",
+]
+
+[[package]]
+name = "jitpomi-oauth2"
+version = "5.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "97c6c9220daf5dd0b905fcfd11977f39ee9c8d2169d505d1b32024544ab291bb"
+dependencies = [
+ "base64 0.22.1",
+ "getrandom 0.2.17",
+ "http 1.5.0",
+ "jiff 1.1.0",
+ "rand 0.8.8",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "serde_path_to_error",
+ "sha2 0.10.9",
+ "thiserror 1.0.69",
+ "url",
+]
+
+[[package]]
+name = "jitpomi-portmapper"
+version = "0.19.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a8025a96f4cf8baeaa975c463fdaea6f1ddfe22ccacd154629fff94563a752a0"
+dependencies = [
+ "base64 0.22.1",
+ "bytes",
+ "derive_more",
+ "hyper-util",
+ "igd-next",
+ "iroh-metrics",
+ "jitpomi-netwatch",
+ "libc",
+ "n0-error",
+ "n0-future",
+ "num_enum",
+ "rand 0.10.4",
+ "serde",
+ "smallvec",
+ "socket2",
+ "time",
+ "tokio",
+ "tokio-util",
+ "tower-layer",
+ "tracing",
+ "url",
+]
+
+[[package]]
+name = "jitpomi-postcard"
+version = "1.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4ffc73818de88a7666e14b48f87c804625bc105ad7983712510fb8dc1aebe4eb"
+dependencies = [
+ "cobs",
+ "embedded-io 0.4.0",
+ "embedded-io 0.6.1",
+ "heapless",
+ "postcard-derive",
+ "serde",
+]
+
+[[package]]
+name = "jitpomi-rskafka"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "838a9cd63040a591d4d75e205a78bcbcb2cd430ab416b1c6eafe20f7b5563393"
+dependencies = [
+ "bytes",
+ "crc32c",
+ "flate2",
+ "futures",
+ "integer-encoding",
+ "jiff 1.1.0",
+ "lz4",
+ "parking_lot 0.13.0",
+ "rand 0.10.4",
+ "rsasl",
+ "rustls",
+ "snap",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-rustls",
+ "tracing",
+]
+
+[[package]]
+name = "jitpomi-serde-with"
+version = "3.24.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "650b1ee9d295a9a013f1333e68e347936453e6f5b84d5c4c41ebffe2b80e4593"
+dependencies = [
+ "base64 0.23.1",
+ "bs58",
+ "hex",
+ "indexmap 1.9.3",
+ "indexmap 2.14.2",
+ "jiff 0.2.46",
+ "jitpomi-serde-with-macros",
+ "schemars 0.9.0",
+ "schemars 1.2.3",
+ "serde_core",
+ "serde_json",
+ "time",
+]
+
+[[package]]
+name = "jitpomi-serde-with-macros"
+version = "3.24.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b23aba8795e099ccac646b024157965e5bf5a3634a975c5f62b4dd10d86571f9"
+dependencies = [
+ "darling 0.24.1",
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
+name = "jitpomi-typedb-driver"
+version = "3.13.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "657cd717b349f9dd06e2e23e26ecf2e4438bc485fc324cf611b05ec36e2d8e51"
+dependencies = [
+ "crossbeam",
+ "futures",
+ "http 1.5.0",
+ "itertools 0.14.0",
+ "jitpomi-typedb-protocol",
+ "maybe-async",
+ "prost",
+ "serde",
+ "time",
+ "tokio",
+ "tokio-stream",
+ "tonic",
+ "tonic-types",
+ "tracing",
+ "tracing-subscriber",
+ "tz-rs",
+ "tzdb",
+ "uuid",
+]
+
+[[package]]
+name = "jitpomi-typedb-protocol"
+version = "3.13.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5a029e5fc89e7a0c502217cbfc1369aaf0757d88882c0ad1fb94548d20bc5ea3"
+dependencies = [
+ "prost",
+ "prost-build",
+ "protoc-bin-vendored",
+ "tonic",
+ "tonic-prost",
+ "tonic-prost-build",
+]
+
+[[package]]
+name = "jitpomi-typeql"
+version = "3.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "82485046c94581565dd89c8629a64bcc49529cceda0278fca7e9edbf58620331"
+dependencies = [
+ "itertools 0.14.0",
+ "pest",
+ "pest_derive",
+ "regex",
 ]
 
 [[package]]
@@ -4956,111 +5230,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "netdev"
-version = "0.45.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "096c44b66a9b09b99b4dd36b1c295ff3a492039ccecaf55466bd6ddcdba59968"
-dependencies = [
- "block2",
- "dispatch2",
- "dlopen2",
- "ipnet",
- "jni 0.21.1",
- "libc",
- "mac-addr",
- "ndk-context",
- "netlink-packet-core 0.8.2",
- "netlink-packet-route 0.31.0",
- "netlink-sys 0.8.8",
- "objc2",
- "objc2-core-foundation",
- "objc2-core-wlan",
- "objc2-foundation",
- "objc2-system-configuration",
- "once_cell",
- "plist",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "netdev"
-version = "0.46.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c3c52c2584961c68f5a6e3356797344061f818c93b8acc9cd6d7e284795e563e"
-dependencies = [
- "block2",
- "dispatch2",
- "dlopen2",
- "ipnet",
- "jni 0.21.1",
- "libc",
- "mac-addr",
- "ndk-context",
- "netlink-packet-core 0.9.0",
- "netlink-packet-route 0.33.0",
- "netlink-sys 0.9.0",
- "objc2-core-foundation",
- "objc2-system-configuration",
- "once_cell",
- "plist",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "netlink-packet-core"
-version = "0.8.2"
-source = "git+https://github.com/Jitpomi/netlink-packet-core?rev=8d50a3e68354700aaedc3c69b143b57329969c70#8d50a3e68354700aaedc3c69b143b57329969c70"
-dependencies = [
- "pastey",
-]
-
-[[package]]
-name = "netlink-packet-core"
-version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2d6e2daf9a8c2e21302714706860a0e6be02e03d17294ecc66b354ea7d4059dd"
-
-[[package]]
-name = "netlink-packet-route"
-version = "0.31.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e2288fcb784eb3defd5fb16f4c4160d5f477de192eac730f43e1d11c24d9a007"
-dependencies = [
- "bitflags",
- "libc",
- "log",
- "netlink-packet-core 0.8.2",
-]
-
-[[package]]
-name = "netlink-packet-route"
-version = "0.33.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "59d48ffc8b73a506e1ff0878528c72668f2bfbc3d875b6be890a96be5d0d5576"
-dependencies = [
- "bitflags",
- "libc",
- "log",
- "netlink-packet-core 0.9.0",
- "zerocopy",
-]
-
-[[package]]
-name = "netlink-proto"
-version = "0.12.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "93af8261786086024cd5e96e0a991dd65ced07bbf7c233a487bbc96b971d5539"
-dependencies = [
- "bytes",
- "futures-channel",
- "futures-util",
- "log",
- "netlink-packet-core 0.8.2",
- "netlink-sys 0.8.8",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "netlink-sys"
 version = "0.8.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5071,54 +5240,6 @@ dependencies = [
  "libc",
  "log",
  "tokio",
-]
-
-[[package]]
-name = "netlink-sys"
-version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c99d38e00b420df49e940fe0826e667c3dad82ac68eb4c2bbf754c1c14a83a10"
-dependencies = [
- "bytes",
- "libc",
- "log",
-]
-
-[[package]]
-name = "netwatch"
-version = "0.19.3"
-source = "git+https://github.com/Jitpomi/net-tools?rev=df3587cd2830fbf50fecba14edcca9ed642b4c7f#df3587cd2830fbf50fecba14edcca9ed642b4c7f"
-dependencies = [
- "atomic-waker",
- "bytes",
- "cfg_aliases",
- "derive_more",
- "ipnet",
- "js-sys",
- "libc",
- "n0-error",
- "n0-future",
- "n0-watcher",
- "netdev 0.45.1",
- "netdev 0.46.3",
- "netlink-packet-core 0.8.2",
- "netlink-packet-route 0.31.0",
- "netlink-proto",
- "netlink-sys 0.8.8",
- "noq-udp",
- "objc2-core-foundation",
- "objc2-system-configuration",
- "pin-project-lite",
- "serde",
- "socket2",
- "time",
- "tokio",
- "tokio-util",
- "tracing",
- "web-sys",
- "windows",
- "windows-result 0.4.1",
- "wmi",
 ]
 
 [[package]]
@@ -5322,25 +5443,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
-]
-
-[[package]]
-name = "oauth2"
-version = "5.1.0"
-source = "git+https://github.com/ramosbugs/oauth2-rs?rev=e58e7c2d2b889b45e51f844247c3281e7a2f8f86#e58e7c2d2b889b45e51f844247c3281e7a2f8f86"
-dependencies = [
- "base64 0.22.1",
- "getrandom 0.2.17",
- "http 1.5.0",
- "jiff 1.1.0",
- "rand 0.8.8",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "serde_path_to_error",
- "sha2 0.10.9",
- "thiserror 1.0.69",
- "url",
 ]
 
 [[package]]
@@ -6036,35 +6138,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "portmapper"
-version = "0.19.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ca97242f016e090a25330613bc2382aab65eb22f9149dbe84d8f8e711d49a530"
-dependencies = [
- "base64 0.22.1",
- "bytes",
- "derive_more",
- "hyper-util",
- "igd-next",
- "iroh-metrics",
- "libc",
- "n0-error",
- "n0-future",
- "netwatch",
- "num_enum",
- "rand 0.10.4",
- "serde",
- "smallvec",
- "socket2",
- "time",
- "tokio",
- "tokio-util",
- "tower-layer",
- "tracing",
- "url",
-]
-
-[[package]]
 name = "positioned-io"
 version = "0.3.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6072,19 +6145,6 @@ checksum = "d4ec4b80060f033312b99b6874025d9503d2af87aef2dd4c516e253fbfcdada7"
 dependencies = [
  "libc",
  "winapi",
-]
-
-[[package]]
-name = "postcard"
-version = "1.1.3"
-source = "git+https://github.com/Jitpomi/postcard?rev=19366ad61aef3841f4af0791c4b366718da88349#19366ad61aef3841f4af0791c4b366718da88349"
-dependencies = [
- "cobs",
- "embedded-io 0.4.0",
- "embedded-io 0.6.1",
- "heapless",
- "postcard-derive",
- "serde",
 ]
 
 [[package]]
@@ -6522,7 +6582,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7013,29 +7073,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rskafka"
-version = "0.6.0"
-source = "git+https://github.com/influxdata/rskafka?rev=05b54f742451bc1a9a032095677e0b4359671b50#05b54f742451bc1a9a032095677e0b4359671b50"
-dependencies = [
- "bytes",
- "crc32c",
- "flate2",
- "futures",
- "integer-encoding",
- "jiff 1.1.0",
- "lz4",
- "parking_lot 0.13.0",
- "rand 0.10.4",
- "rsasl",
- "rustls",
- "snap",
- "thiserror 2.0.21",
- "tokio",
- "tokio-rustls",
- "tracing",
-]
-
-[[package]]
 name = "rustc-hash"
 version = "2.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7083,7 +7120,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7156,7 +7193,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7433,36 +7470,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "serde_with"
-version = "3.24.0"
-source = "git+https://github.com/Jitpomi/serde_with?rev=d1b147c889b38eb4acc4bfe22de018ee8976e580#d1b147c889b38eb4acc4bfe22de018ee8976e580"
-dependencies = [
- "base64 0.23.1",
- "bs58",
- "hex",
- "indexmap 1.9.3",
- "indexmap 2.14.2",
- "jiff 0.2.46",
- "schemars 0.9.0",
- "schemars 1.2.3",
- "serde_core",
- "serde_json",
- "serde_with_macros",
- "time",
-]
-
-[[package]]
-name = "serde_with_macros"
-version = "3.24.0"
-source = "git+https://github.com/Jitpomi/serde_with?rev=d1b147c889b38eb4acc4bfe22de018ee8976e580#d1b147c889b38eb4acc4bfe22de018ee8976e580"
-dependencies = [
- "darling 0.24.1",
- "proc-macro2",
- "quote",
- "syn 3.0.10",
-]
-
-[[package]]
 name = "serdect"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7658,12 +7665,12 @@ dependencies = [
  "dog-typedb",
  "dotenvy",
  "futures",
+ "jitpomi-typedb-driver",
  "serde",
  "serde_json",
  "tokio",
  "tower-http",
  "tracing-subscriber",
- "typedb-driver",
 ]
 
 [[package]]
@@ -8106,10 +8113,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -8837,59 +8844,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "typedb-driver"
-version = "3.13.6"
-source = "git+https://github.com/Jitpomi/typedb-driver?rev=a75ed63d0b85622efa3887300ffa735bced9f719#a75ed63d0b85622efa3887300ffa735bced9f719"
-dependencies = [
- "crossbeam",
- "futures",
- "http 1.5.0",
- "itertools 0.14.0",
- "maybe-async",
- "prost",
- "serde",
- "time",
- "tokio",
- "tokio-stream",
- "tonic",
- "tonic-types",
- "tracing",
- "tracing-subscriber",
- "typedb-protocol",
- "tz-rs",
- "tzdb",
- "uuid",
-]
-
-[[package]]
-name = "typedb-protocol"
-version = "3.13.4"
-source = "git+https://github.com/Jitpomi/typedb-protocol?rev=2644e0d91c6584c3475f50e4f964f1d0ee5cf8f7#2644e0d91c6584c3475f50e4f964f1d0ee5cf8f7"
-dependencies = [
- "prost",
- "prost-build",
- "protoc-bin-vendored",
- "tonic",
- "tonic-prost",
- "tonic-prost-build",
-]
-
-[[package]]
 name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
-
-[[package]]
-name = "typeql"
-version = "3.15.0"
-source = "git+https://github.com/Jitpomi/typeql?rev=b3c6e694ef9b96a5f4e68c466de8bbff24ac2d49#b3c6e694ef9b96a5f4e68c466de8bbff24ac2d49"
-dependencies = [
- "itertools 0.14.0",
- "pest",
- "pest_derive",
- "regex",
-]
 
 [[package]]
 name = "tz-rs"
@@ -9330,7 +9288,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

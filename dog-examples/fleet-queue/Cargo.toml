@@ -11,7 +11,7 @@ anyhow = "1.0"
 tokio = { version = "1.52", features = ["full"] }
 tower-http = { version = "0.6.11", features = ["cors", "fs"] }
 async-trait = "0.1"
-typedb-driver = "=3.13.6"
+typedb-driver = { package = "jitpomi-typedb-driver", version = "=3.13.6" }
 dotenvy = "0.15"
 reqwest = { version = "0.13", features = ["json"] }
 jiff = "1.0.2"
