@@ -1,22 +1,21 @@
 //! Shared delayed delivery and retry timing. Application code supplies policy,
 //! never runs its own timer or repeats a provider operation here.
+use crate::QueueTimestamp;
 use crate::{QueueError, QueueResult};
-use chrono::{DateTime, Utc};
-pub fn delayed_at(now: DateTime<Utc>, seconds: u64) -> QueueResult<DateTime<Utc>> {
+pub fn delayed_at(now: QueueTimestamp, seconds: u64) -> QueueResult<QueueTimestamp> {
     let seconds =
         i64::try_from(seconds).map_err(|_| QueueError::InvalidConfig("Delay exhausted".into()))?;
-    let delta = chrono::Duration::try_seconds(seconds)
-        .ok_or_else(|| QueueError::InvalidConfig("Delay exhausted".into()))?;
-    now.checked_add_signed(delta)
+    let delta = time::Duration::seconds(seconds);
+    now.checked_add(delta)
         .ok_or_else(|| QueueError::InvalidConfig("UTC time exhausted".into()))
 }
 pub fn retry_at(
-    now: DateTime<Utc>,
+    now: QueueTimestamp,
     retry_index: u32,
     base_seconds: u64,
     cap_seconds: u64,
     full_jitter: bool,
-) -> QueueResult<DateTime<Utc>> {
+) -> QueueResult<QueueTimestamp> {
     if base_seconds > cap_seconds {
         return Err(QueueError::InvalidConfig("Retry base exceeds cap".into()));
     }
@@ -34,7 +33,7 @@ mod tests {
     use super::*;
     #[test]
     fn retries_are_bounded_even_after_billions_of_attempts() {
-        let now = Utc::now();
+        let now = QueueTimestamp::now();
         assert_eq!(
             retry_at(now, u32::MAX, 1, 64, false).unwrap().timestamp() - now.timestamp(),
             64

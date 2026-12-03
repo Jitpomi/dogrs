@@ -1,9 +1,12 @@
 //! Optional PostgreSQL ledger: indexed per-job rows, bounded pooling, server time.
 use super::durable::{DurableBackend, Operation, Outcome, StateStore, StoredRecord, TenantState};
+use crate::QueueTimestamp;
 use crate::{JobStatus, QueueError, QueueResult};
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
-use std::{sync::Arc, time::Duration};
+use std::{
+    sync::Arc,
+    time::{Duration, SystemTime},
+};
 use tokio_postgres::{types::Type, Client, NoTls, Transaction};
 #[path = "postgres_claims.rs"]
 mod claims;
@@ -438,9 +441,9 @@ impl PostgresStore {
             }
         }
         if let Operation::Dequeue(queues, duration) = op {
-            let valid_duration = chrono::Duration::from_std(*duration)
+            let valid_duration = time::Duration::try_from(*duration)
                 .ok()
-                .and_then(|duration| Utc::now().checked_add_signed(duration))
+                .and_then(|duration| QueueTimestamp::now().checked_add(duration))
                 .is_some();
             if duration.is_zero()
                 || !valid_duration
@@ -480,7 +483,7 @@ impl PostgresStore {
             state.apply_at(
                 tenant,
                 &Operation::Enqueue(super::durable::metadata_message(message)),
-                Utc::now(),
+                QueueTimestamp::now(),
             )?;
             let stored = state.jobs.values().next().unwrap();
             let r = &stored.record;
@@ -521,7 +524,7 @@ impl PostgresStore {
                         &message.job_type,
                         &message.idempotency_key,
                         &i32::from(message.priority.as_u8()),
-                        &message.run_at,
+                        &SystemTime::from(message.run_at),
                         &message.payload_bytes,
                     ],
                 ),
@@ -531,7 +534,7 @@ impl PostgresStore {
             return Ok(Outcome::Id(row.get::<_, String>(0).into()));
         }
         if let Operation::Dequeue(queues, duration) = op {
-            if duration.is_zero() || chrono::Duration::from_std(*duration).is_err() {
+            if duration.is_zero() || time::Duration::try_from(*duration).is_err() {
                 return Err(QueueError::InvalidConfig(
                     "lease duration must be positive and representable".into(),
                 ));
@@ -640,7 +643,7 @@ impl PostgresStore {
             return Ok(Outcome::Record(stored.record));
         }
         if let Operation::Purge(before) = op {
-            let count = client.execute("DELETE FROM dogrs_queue_jobs_v2 WHERE tenant=$1 AND NOT active AND updated_at < $2", &[&tenant,before]).await.map_err(error)?;
+            let count = client.execute("DELETE FROM dogrs_queue_jobs_v2 WHERE tenant=$1 AND NOT active AND updated_at < $2", &[&tenant, &SystemTime::from(*before)]).await.map_err(error)?;
             return Ok(Outcome::Purged(count as usize));
         }
         // A metadata read followed by a fenced compare-and-swap needs two round
@@ -668,7 +671,11 @@ impl PostgresStore {
                     serde_json::from_value(previous.clone()).map_err(error)?;
                 let mut state = TenantState::default();
                 state.jobs.insert(id.clone(), stored);
-                let outcome = state.apply_at(tenant, op, row.get(1))?;
+                let outcome = state.apply_at(
+                    tenant,
+                    op,
+                    QueueTimestamp::from(row.get::<_, SystemTime>(1)),
+                )?;
                 if matches!(outcome, Outcome::Canceled(false)) {
                     return Ok(outcome);
                 }
@@ -678,7 +685,7 @@ impl PostgresStore {
                 let require_lease = !matches!(op, Operation::Cancel(_));
                 let changed = client.query_typed_opt(
                     "WITH locked AS MATERIALIZED (SELECT id FROM dogrs_queue_jobs_v2 WHERE tenant=$1 AND id=$2 FOR UPDATE), stamped AS MATERIALIZED (SELECT id,clock_timestamp() AS now FROM locked) UPDATE dogrs_queue_jobs_v2 j SET state=$3,updated_at=$4,eligible_at=$5,lease_until=$6,status=$7,active=$8,payload=COALESCE(payload,$9) FROM stamped WHERE j.tenant=$1 AND j.id=stamped.id AND j.state=$10 AND (NOT $11 OR j.lease_until > stamped.now) RETURNING j.id",
-                    &[(&tenant,Type::TEXT),(&id.as_str(),Type::TEXT),(&value,Type::JSONB),(&r.updated_at,Type::TIMESTAMPTZ),(&eligible(stored),Type::TIMESTAMPTZ),(&r.lease_until(),Type::TIMESTAMPTZ),(&r.status.name(),Type::TEXT),(&!r.status.is_terminal(),Type::BOOL),(&r.message.payload_bytes,Type::BYTEA),(&previous,Type::JSONB),(&require_lease,Type::BOOL)]
+                    &[(&tenant,Type::TEXT),(&id.as_str(),Type::TEXT),(&value,Type::JSONB),(&SystemTime::from(r.updated_at),Type::TIMESTAMPTZ),(&SystemTime::from(eligible(stored)),Type::TIMESTAMPTZ),(&r.lease_until().map(SystemTime::from),Type::TIMESTAMPTZ),(&r.status.name(),Type::TEXT),(&!r.status.is_terminal(),Type::BOOL),(&r.message.payload_bytes,Type::BYTEA),(&previous,Type::JSONB),(&require_lease,Type::BOOL)]
                 ).await.map_err(error)?;
                 if changed.is_some() {
                     return Ok(outcome);
@@ -694,7 +701,7 @@ impl PostgresStore {
             _ => unreachable!(),
         };
         // Read time after row locks are held, not before a potentially long wait.
-        let now: DateTime<Utc> = tx
+        let now: SystemTime = tx
             .query_typed_one("SELECT clock_timestamp()", &[])
             .await
             .map_err(error)?
@@ -704,7 +711,7 @@ impl PostgresStore {
             let stored: StoredRecord = serde_json::from_value(row.get(0)).map_err(error)?;
             state.jobs.insert(stored.record.job_id.clone(), stored);
         }
-        let outcome = state.apply_at(tenant, op, now)?;
+        let outcome = state.apply_at(tenant, op, now.into())?;
         for stored in state.jobs.values() {
             persist(&tx, stored).await?;
         }
@@ -746,7 +753,7 @@ fn decode_payload(row: &tokio_postgres::Row) -> QueueResult<StoredRecord> {
     }
     Ok(stored)
 }
-fn eligible(stored: &StoredRecord) -> DateTime<Utc> {
+fn eligible(stored: &StoredRecord) -> QueueTimestamp {
     match stored.record.status {
         JobStatus::Retrying { retry_at } => retry_at.max(stored.record.message.run_at),
         _ => stored.record.message.run_at,
@@ -769,10 +776,10 @@ async fn insert(tx: &Transaction<'_>, stored: &StoredRecord) -> QueueResult<Stri
                 &m.job_type,
                 &m.idempotency_key,
                 &i32::from(m.priority.as_u8()),
-                &r.created_at,
-                &r.updated_at,
-                &eligible(stored),
-                &r.lease_until(),
+                &SystemTime::from(r.created_at),
+                &SystemTime::from(r.updated_at),
+                &SystemTime::from(eligible(stored)),
+                &r.lease_until().map(SystemTime::from),
                 &r.status.name(),
                 &!r.status.is_terminal(),
                 &m.payload_bytes,
@@ -785,7 +792,7 @@ async fn insert(tx: &Transaction<'_>, stored: &StoredRecord) -> QueueResult<Stri
 async fn persist(tx: &Transaction<'_>, stored: &StoredRecord) -> QueueResult<()> {
     let r = &stored.record;
     let value = metadata(stored)?;
-    tx.query_typed("UPDATE dogrs_queue_jobs_v2 SET state=$3,updated_at=$4,eligible_at=$5,lease_until=$6,status=$7,active=$8,payload=COALESCE(payload,$9) WHERE tenant=$1 AND id=$2", &[(&r.tenant_id,Type::TEXT),(&r.job_id.as_str(),Type::TEXT),(&value,Type::JSONB),(&r.updated_at,Type::TIMESTAMPTZ),(&eligible(stored),Type::TIMESTAMPTZ),(&r.lease_until(),Type::TIMESTAMPTZ),(&r.status.name(),Type::TEXT),(&!r.status.is_terminal(),Type::BOOL),(&r.message.payload_bytes,Type::BYTEA)]).await.map_err(error)?;
+    tx.query_typed("UPDATE dogrs_queue_jobs_v2 SET state=$3,updated_at=$4,eligible_at=$5,lease_until=$6,status=$7,active=$8,payload=COALESCE(payload,$9) WHERE tenant=$1 AND id=$2", &[(&r.tenant_id,Type::TEXT),(&r.job_id.as_str(),Type::TEXT),(&value,Type::JSONB),(&SystemTime::from(r.updated_at),Type::TIMESTAMPTZ),(&SystemTime::from(eligible(stored)),Type::TIMESTAMPTZ),(&r.lease_until().map(SystemTime::from),Type::TIMESTAMPTZ),(&r.status.name(),Type::TEXT),(&!r.status.is_terminal(),Type::BOOL),(&r.message.payload_bytes,Type::BYTEA)]).await.map_err(error)?;
     Ok(())
 }
 #[async_trait]

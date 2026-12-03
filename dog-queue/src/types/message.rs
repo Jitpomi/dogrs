@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use crate::QueueTimestamp;
 use serde::{Deserialize, Serialize};
 
 use super::JobPriority;
@@ -25,7 +25,7 @@ pub struct JobMessage {
     pub max_retries: u32,
 
     /// Absolute UTC eligibility time, or [`Self::IMMEDIATE`] for immediate work.
-    pub run_at: DateTime<Utc>,
+    pub run_at: QueueTimestamp,
 
     /// W3C traceparent captured by the producer. No baggage or customer data.
     /// Older persisted records deserialize without a parent.
@@ -39,7 +39,7 @@ pub struct JobMessage {
 impl JobMessage {
     /// Clock-independent marker for immediate work (also usable for an immediate
     /// retry). Backends may resolve it to their authoritative enqueue time.
-    pub const IMMEDIATE: DateTime<Utc> = DateTime::UNIX_EPOCH;
+    pub const IMMEDIATE: QueueTimestamp = QueueTimestamp::UNIX_EPOCH;
 
     /// Create a job eligible immediately, independent of the producer's clock.
     pub fn new(
@@ -74,7 +74,7 @@ impl JobMessage {
     }
 
     /// Set when the job should run
-    pub fn with_run_at(mut self, run_at: DateTime<Utc>) -> Self {
+    pub fn with_run_at(mut self, run_at: QueueTimestamp) -> Self {
         self.run_at = run_at;
         self
     }
@@ -87,10 +87,10 @@ impl JobMessage {
 
     /// Check if the job is eligible to run at the given reference time.
     ///
-    /// Takes an explicit `now` rather than calling `Utc::now()` internally so
+    /// Takes an explicit `now` rather than calling `QueueTimestamp::now()` internally so
     /// that callers control the reference timestamp. This makes eligibility checks
     /// deterministic in tests and consistent with [`JobRecord::is_eligible`].
-    pub fn is_eligible(&self, now: DateTime<Utc>) -> bool {
+    pub fn is_eligible(&self, now: QueueTimestamp) -> bool {
         self.run_at <= now
     }
 
@@ -106,13 +106,13 @@ mod tests {
 
     #[test]
     fn immediate_submission_is_eligible_on_a_slower_clock_but_explicit_schedule_is_not() {
-        let reference = Utc::now() - chrono::Duration::hours(1);
+        let reference = QueueTimestamp::now() - time::Duration::hours(1);
         let immediate = JobMessage::new("clock", vec![], "bytes", "q");
         assert!(immediate.is_eligible(reference));
         let round_trip: JobMessage =
             serde_json::from_str(&serde_json::to_string(&immediate).unwrap()).unwrap();
         assert!(round_trip.is_eligible(reference));
-        let scheduled = immediate.with_run_at(reference + chrono::Duration::minutes(1));
+        let scheduled = immediate.with_run_at(reference + time::Duration::minutes(1));
         assert!(!scheduled.is_eligible(reference));
     }
 }

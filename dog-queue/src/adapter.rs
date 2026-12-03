@@ -830,7 +830,7 @@ impl<C: Send + Sync + 'static> Worker<C> {
         // Check before the first heartbeat, while this dequeue-time snapshot is
         // still applicable. Never start user effects with an already expired
         // lease; leave recovery to the backend's normal reclaim path.
-        if !leased_job.lease_valid(chrono::Utc::now()) {
+        if !leased_job.lease_valid(crate::QueueTimestamp::now()) {
             return Err(QueueError::LeaseExpired);
         }
 
@@ -903,8 +903,8 @@ impl<C: Send + Sync + 'static> Worker<C> {
         let hb_interval = self.adapter.config.heartbeat_interval;
         let can_extend = self.adapter.backend.capabilities().lease_extend;
         let remaining = leased_job
-            .lease_remaining(chrono::Utc::now())
-            .and_then(|remaining| remaining.to_std().ok())
+            .lease_remaining(crate::QueueTimestamp::now())
+            .and_then(|remaining| std::time::Duration::try_from(remaining).ok())
             .ok_or(QueueError::LeaseExpired)?;
         let confirmed_deadline = tokio::time::Instant::now() + remaining;
         let (heartbeat_failed, mut heartbeat_failure) = oneshot::channel();
@@ -1136,9 +1136,9 @@ impl<C: Send + Sync + 'static> Worker<C> {
     /// pick uniformly from `[0, clamp(2^attempt * base, cap)]`. This desynchronises
     /// concurrent retriers that all failed at the same instant — preventing the thundering
     /// herd that pure exponential backoff causes on mass failures.
-    fn calculate_retry_time(&self, attempt: u32) -> QueueResult<chrono::DateTime<chrono::Utc>> {
+    fn calculate_retry_time(&self, attempt: u32) -> QueueResult<crate::QueueTimestamp> {
         crate::timing::retry_at(
-            chrono::Utc::now(),
+            crate::QueueTimestamp::now(),
             attempt.saturating_sub(1),
             self.adapter.config.base_retry_backoff.as_secs(),
             self.adapter.config.max_retry_backoff.as_secs(),
@@ -1487,7 +1487,7 @@ mod tests {
             id: JobId,
             token: crate::LeaseToken,
             error: String,
-            retry: Option<chrono::DateTime<chrono::Utc>>,
+            retry: Option<crate::QueueTimestamp>,
         ) -> QueueResult<()> {
             self.0.ack_fail(ctx, id, token, error, retry).await
         }

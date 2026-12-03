@@ -42,11 +42,13 @@ impl Job for GPSTrackingJob {
             .map_err(|e| JobError::Permanent(format!("Operations service not found: {}", e)))?;
 
         // Create GPS tracking record using proper TypeDB write method with unique ID
-        let timestamp = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S").to_string();
+        let timestamp = jiff::Timestamp::now()
+            .strftime("%Y-%m-%dT%H:%M:%S")
+            .to_string();
         let unique_id = format!(
             "GPS_{}_{}",
             self.assignment_id,
-            chrono::Utc::now().timestamp_millis()
+            jiff::Timestamp::now().as_millisecond()
         );
         let gps_query = format!(
             "insert $gps isa operation-event, has id \"{}\", has operation-id \"{}\", has job-type \"gps_update\", has event-status \"active\", has event-time {};",

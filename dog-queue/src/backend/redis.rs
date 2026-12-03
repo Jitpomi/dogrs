@@ -1,8 +1,8 @@
 //! Indexed per-job Redis ledger. Enable AOF and configure replication for durability.
 use super::durable::{DurableBackend, Operation, Outcome, StateStore, StoredRecord, TenantState};
+use crate::QueueTimestamp;
 use crate::{JobId, JobStatus, QueueError, QueueResult};
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use redis::{aio::ConnectionManager, AsyncCommands};
 use std::collections::HashMap;
 
@@ -40,7 +40,7 @@ fn dedupe(row: &StoredRecord) -> String {
         })
         .unwrap_or_default()
 }
-fn eligible(row: &StoredRecord) -> DateTime<Utc> {
+fn eligible(row: &StoredRecord) -> QueueTimestamp {
     match row.record.status {
         JobStatus::Retrying { retry_at } => retry_at.max(row.record.message.run_at),
         _ => row.record.message.run_at,
@@ -291,7 +291,7 @@ impl RedisStore {
                 }
             }
             let (now, values) = if matches!(op, Operation::Enqueue(_)) {
-                (Utc::now(), Vec::new())
+                (QueueTimestamp::now(), Vec::new())
             } else {
                 let mut values: Vec<String> = crate::diagnostics::measure(
                     crate::diagnostics::REDIS_READ,
@@ -299,8 +299,9 @@ impl RedisStore {
                 )
                 .await
                 .map_err(error)?;
-                let now = DateTime::from_timestamp_millis(values.remove(0).parse().map_err(error)?)
-                    .ok_or_else(|| error("Invalid Redis clock"))?;
+                let now =
+                    QueueTimestamp::from_timestamp_millis(values.remove(0).parse().map_err(error)?)
+                        .ok_or_else(|| error("Invalid Redis clock"))?;
                 (now, values)
             };
             let mut state = TenantState::default();

@@ -118,7 +118,10 @@ impl Admission for Pg {
                         (&message.job_type, Type::TEXT),
                         (&message.idempotency_key, Type::TEXT),
                         (&i32::from(message.priority.as_u8()), Type::INT4),
-                        (&message.run_at, Type::TIMESTAMPTZ),
+                        (
+                            &std::time::SystemTime::from(message.run_at),
+                            Type::TIMESTAMPTZ,
+                        ),
                         (&payload, Type::BYTEA),
                     ],
                 )

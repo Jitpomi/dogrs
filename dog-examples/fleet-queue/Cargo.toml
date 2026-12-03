@@ -14,7 +14,7 @@ async-trait = "0.1"
 typedb-driver = "=3.13.6"
 dotenvy = "0.15"
 reqwest = { version = "0.13", features = ["json"] }
-chrono = { version = "0.4", features = ["serde"] }
+jiff = "1.0.2"
 urlencoding = "2.1"
 dog-transport = { path = "../../dog-transport", features = ["http"] }
 axum = { version = "0.8.9", features = ["macros", "json"] }

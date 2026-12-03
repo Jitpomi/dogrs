@@ -52,9 +52,11 @@ impl Job for SLAMonitoringJob {
         let event_id = format!(
             "sla-{}-{}",
             self.delivery_id,
-            chrono::Utc::now().timestamp_millis()
+            jiff::Timestamp::now().as_millisecond()
         );
-        let event_time = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S").to_string();
+        let event_time = jiff::Timestamp::now()
+            .strftime("%Y-%m-%dT%H:%M:%S")
+            .to_string();
         let query = serde_json::json!({
             "operation-id": &event_id,
             "status": "completed",

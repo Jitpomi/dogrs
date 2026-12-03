@@ -402,14 +402,15 @@ impl TomTomAdapter {
                 let travel_time = summary["travelTimeInSeconds"].as_i64().unwrap_or(0);
                 let distance = summary["lengthInMeters"].as_i64().unwrap_or(0);
 
-                let eta = chrono::Utc::now() + chrono::Duration::seconds(travel_time);
+                let eta = jiff::Timestamp::now()
+                    .checked_add(jiff::SignedDuration::from_secs(travel_time))?;
 
                 return Ok(json!({
                     "vehicle_id": vehicle_id,
                     "delivery_id": delivery_id,
                     "current_location": {"lat": current_lat, "lng": current_lng},
                     "destination": {"lat": dest_lat, "lng": dest_lng},
-                    "estimated_arrival": eta.to_rfc3339(),
+                    "estimated_arrival": eta.strftime("%Y-%m-%dT%H:%M:%S%.f+00:00").to_string(),
                     "remaining_time_seconds": travel_time,
                     "remaining_distance_meters": distance,
                     "status": "success"

@@ -47,7 +47,8 @@ async fn atomic_completion_preserves_metadata_and_fences_competing_writers() {
             JobStatus::Processing { .. }
         ));
         let (secs, micros): (i64, i64) = redis::cmd("TIME").query_async(&mut clock).await.unwrap();
-        let start = chrono::DateTime::from_timestamp_millis(secs * 1000 + micros / 1000).unwrap();
+        let start =
+            dog_queue::QueueTimestamp::from_timestamp_millis(secs * 1000 + micros / 1000).unwrap();
         let (left, right) = tokio::join!(
             a.ack_complete(
                 ctx.clone(),
@@ -73,7 +74,8 @@ async fn atomic_completion_preserves_metadata_and_fences_competing_writers() {
         assert_eq!(after.attempt, before.attempt);
         assert_eq!(after.result.as_deref(), Some(unusual));
         let (secs, micros): (i64, i64) = redis::cmd("TIME").query_async(&mut clock).await.unwrap();
-        let end = chrono::DateTime::from_timestamp_millis(secs * 1000 + micros / 1000).unwrap();
+        let end =
+            dog_queue::QueueTimestamp::from_timestamp_millis(secs * 1000 + micros / 1000).unwrap();
         assert!(
             after.updated_at >= start,
             "server timestamp before completion"
@@ -138,7 +140,7 @@ async fn completion_clock_conversion_handles_calendar_boundaries() {
         "2026-12-31T23:59:59.001Z",
         "2100-03-01T00:00:00.123Z",
     ] {
-        let time = chrono::DateTime::parse_from_rfc3339(date).unwrap();
+        let time = date.parse::<dog_queue::QueueTimestamp>().unwrap();
         let _: () = redis::pipe()
             .cmd("HSET")
             .arg(format!("{prefix}:meta"))
@@ -174,9 +176,11 @@ async fn completion_clock_conversion_handles_calendar_boundaries() {
             .await
             .unwrap();
         let row: serde_json::Value = serde_json::from_str(&raw).unwrap();
-        let actual =
-            chrono::DateTime::parse_from_rfc3339(row["record"]["updated_at"].as_str().unwrap())
-                .unwrap();
+        let actual = row["record"]["updated_at"]
+            .as_str()
+            .unwrap()
+            .parse::<dog_queue::QueueTimestamp>()
+            .unwrap();
         assert_eq!(actual, time);
     }
 }

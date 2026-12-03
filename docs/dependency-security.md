@@ -37,25 +37,39 @@ Released upstream versions do not yet provide this entire combination. Root
 Cargo patches pin explicit, reviewable source commits, not renamed obsolete
 packages. JITPOMI owns the following compatibility branches and their maintenance:
 
-- TypeDB driver 3.13.6: `Jitpomi/typedb-driver` at `548a885`, based on the exact
+- TypeDB driver 3.13.6: `Jitpomi/typedb-driver` at `a75ed63`, based on the exact
   upstream release. Tonic/Prost move to 0.14; the channel uses its public Body
   and interceptor response-body types. Authentication injection, CA roots,
   hostname verification and transactions remain. The unused async-std normal
   dependency is removed, matching the prior registry package. The C client's
   sync feature stays explicit at its own dependency rather than forcing it onto
-  the asynchronous Rust test harness.
+  the asynchronous Rust test harness. The Cargo backport uses driver-owned
+  temporal values backed by time and tzdb. Rust callers that construct
+  temporal values must use the fork's temporal API. DogRS tested the live
+  database suite against TypeDB 3.13.6 and 3.15.0.
 - TypeDB protocol 3.13.4: `Jitpomi/typedb-protocol` at `2644e0d`, selected by the
   driver. Tonic/Prost generation uses unchanged protobuf definitions and a
   registry-provided protoc. TLS tests reject untrusted roots and wrong names.
-- Postcard 1.1.3: `Jitpomi/postcard` at `d3df0e1`. Fixed-capacity serialization
-  uses heapless 0.8 and portable-atomic, preserving its wire encoding, feature
-  names and overflow behavior. Public heapless return values are now 0.8 types;
+- Postcard 1.1.3: `Jitpomi/postcard` at `19366ad`. Fixed-capacity serialization
+  uses heapless 0.9.4 and portable-atomic, preserving its wire encoding, feature
+  names and overflow behavior. Public heapless return values are now 0.9 types;
   callers directly naming the older type must update their dependency.
 - Netlink core 0.8.2: `Jitpomi/netlink-packet-core` at `8d50a3e`. Its implementation
   and exported macros use maintained pastey. Upstream parser/packet tests and
   updated route examples exercise the same public and wire behavior on Linux.
 
-Iroh blobs moves to registry 0.105 and Bao tree uses upstream's immutable
+The workspace pins the TypeQL 3.15.0 backport of the unused Chrono formatter
+removal, the OAuth2 5.1 Chrono-to-Jiff proposal, and the merged RSKafka
+Chrono-to-Jiff change. The latter two pins require matching registry releases
+before publishing crates that depend on those APIs. The workspace audit
+checks the complete Cargo lockfile. The Netwatch 0.19.3 backport at `df3587c`
+disables the unused WMI Chrono feature on Windows. A Serde With 3.24.0 pin at
+`d1b147c` removes weak forwarding for the unused Chrono adapter from default
+feature resolution. DogRS queue timestamps use `QueueTimestamp` and retain
+the existing UTC timestamp string format in records.
+
+Iroh Blobs 0.105.0 is pinned to JITPOMI commit `ff6fbff`, which preserves
+automatic tag bytes using the time crate. Bao tree uses upstream's immutable
 `d50f2b2` commit, which removes unused procedural macro support while retaining
 validation, streaming and filesystem features. The coroutine implementation
 remains; only the unused generator macro feature is removed. Blob hashes,

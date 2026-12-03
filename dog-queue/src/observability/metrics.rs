@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use crate::QueueTimestamp;
 use dashmap::DashMap;
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -288,7 +288,7 @@ impl JobTypeMetrics {
 /// full is O(1) (`pop_front`) rather than O(n) (`Vec::remove(0)`).
 ///
 /// Stores `std::time::Duration` (always non-negative, no chrono dependency)
-/// rather than `chrono::Duration` (signed, allows negative values).
+/// rather than `time::Duration` (signed, allows negative values).
 ///
 /// `execution_times` is wrapped in `Arc` so that `Clone` (called by
 /// `LiveMetrics::performance_metrics()` on every snapshot) is O(1) — it
@@ -299,7 +299,7 @@ impl JobTypeMetrics {
 /// snapshot.
 pub struct PerformanceMetrics {
     execution_times: Arc<HashMap<String, VecDeque<Duration>>>,
-    last_updated: DateTime<Utc>,
+    last_updated: QueueTimestamp,
 }
 
 impl Clone for PerformanceMetrics {
@@ -332,7 +332,7 @@ impl PerformanceMetrics {
     pub fn new() -> Self {
         Self {
             execution_times: Arc::new(HashMap::new()),
-            last_updated: Utc::now(),
+            last_updated: QueueTimestamp::now(),
         }
     }
 
@@ -350,7 +350,7 @@ impl PerformanceMetrics {
         if times.len() > 1000 {
             times.pop_front(); // O(1) — was Vec::remove(0) which is O(n)
         }
-        self.last_updated = Utc::now();
+        self.last_updated = QueueTimestamp::now();
     }
 
     /// Average execution time for a job type.
@@ -462,7 +462,7 @@ impl MetricsCollector {
         let performance = self.live_metrics.performance_metrics();
         let (global, job_types) = self.live_metrics.snapshot_all();
         MetricsSnapshot {
-            timestamp: Utc::now(),
+            timestamp: QueueTimestamp::now(),
             global,
             job_types,
             performance,
@@ -480,7 +480,7 @@ impl MetricsCollector {
 
 #[derive(Debug, Clone)]
 pub struct MetricsSnapshot {
-    pub timestamp: DateTime<Utc>,
+    pub timestamp: QueueTimestamp,
     pub global: GlobalMetrics,
     pub job_types: HashMap<String, JobTypeMetrics>,
     pub performance: PerformanceMetrics,

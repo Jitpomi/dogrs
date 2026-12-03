@@ -181,7 +181,7 @@ async fn nats_capacity_reserves_space_for_completion() {
         backend
             .purge_terminal_before(
                 tenant.clone(),
-                chrono::Utc::now() + chrono::Duration::seconds(1)
+                dog_queue::QueueTimestamp::now() + time::Duration::seconds(1)
             )
             .await
             .unwrap(),

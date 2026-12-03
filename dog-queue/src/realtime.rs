@@ -2,8 +2,8 @@
 //!
 //! Unlike backend event streams this works across processes and durable adapters.
 //! It coalesces intermediate transitions; it is not an event log or replay protocol.
+use crate::QueueTimestamp;
 use crate::{backend::BoxStream, JobId, QueueBackend, QueueCtx, QueueError, QueueResult};
-use chrono::{DateTime, Utc};
 use futures::stream;
 use serde::Serialize;
 use std::{collections::HashMap, sync::Arc, time::Duration};
@@ -18,7 +18,7 @@ pub struct JobUpdate {
     pub progress: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub result: Option<String>,
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: QueueTimestamp,
 }
 
 #[derive(Debug, Clone)]

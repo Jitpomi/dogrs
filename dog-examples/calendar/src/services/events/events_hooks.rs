@@ -35,14 +35,14 @@ pub struct EventReminderHook {
 }
 
 impl EventReminderHook {
-    fn parse_start_time(val: Option<&Value>) -> Option<chrono::DateTime<chrono::Utc>> {
+    fn parse_start_time(val: Option<&Value>) -> Option<jiff::Timestamp> {
         val.and_then(Value::as_str).and_then(|s| {
-            chrono::DateTime::parse_from_rfc3339(s)
-                .map(|dt| dt.with_timezone(&chrono::Utc))
+            s.parse::<jiff::Timestamp>()
                 .or_else(|_| {
                     // Fallback for "YYYY-MM-DDTHH:MM" local inputs
-                    chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M")
-                        .map(|ndt| ndt.and_utc())
+                    jiff::civil::DateTime::strptime("%Y-%m-%dT%H:%M", s)
+                        .and_then(|value| value.to_zoned_datetime(jiff::tz::TimeZone::UTC))
+                        .map(|value| value.timestamp())
                 })
                 .ok()
         })
@@ -50,7 +50,7 @@ impl EventReminderHook {
 
     async fn schedule_reminder(state: &CalendarState, tenant: &str, event: &Value) {
         if let Some(start_utc) = Self::parse_start_time(event.get("start_time")) {
-            let now = chrono::Utc::now();
+            let now = jiff::Timestamp::now();
             if start_utc > now {
                 let id = event.get("id").and_then(Value::as_str).unwrap_or_default();
                 let title = event
@@ -73,7 +73,7 @@ impl EventReminderHook {
                     .map(|s| s.to_string());
 
                 let reminder_time = (start_utc
-                    .checked_sub_signed(chrono::Duration::minutes(15))
+                    .checked_sub(jiff::SignedDuration::from_mins(15))
                     .unwrap_or(start_utc))
                 .max(now);
 
@@ -88,7 +88,11 @@ impl EventReminderHook {
                 };
 
                 let queue_ctx = QueueCtx::new(tenant.to_string());
-                let opts = EnqueueOptions::scheduled(reminder_time);
+                let Ok(reminder_time) = std::time::SystemTime::try_from(reminder_time) else {
+                    tracing::warn!("Event reminder is outside the system clock range");
+                    return;
+                };
+                let opts = EnqueueOptions::scheduled(reminder_time.into());
                 if let Ok(job_id) = state.queue.adapter.enqueue_opts(queue_ctx, job, opts).await {
                     state
                         .reminder_jobs

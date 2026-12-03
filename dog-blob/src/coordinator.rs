@@ -51,7 +51,7 @@ impl DefaultUploadCoordinator {
             UploadStatus::Completing | UploadStatus::Completed { .. } => {
                 self.complete(ctx, id).await.map(Some)
             }
-            UploadStatus::Active if session.expires_at <= chrono::Utc::now().timestamp() => {
+            UploadStatus::Active if session.expires_at <= jiff::Timestamp::now().as_second() => {
                 self.abort(ctx, id).await?;
                 Ok(None)
             }
@@ -105,7 +105,7 @@ impl DefaultUploadCoordinator {
     }
     fn active(&self, session: &UploadSession) -> BlobResult<()> {
         if session.status != UploadStatus::Active
-            || session.expires_at <= chrono::Utc::now().timestamp()
+            || session.expires_at <= jiff::Timestamp::now().as_second()
         {
             return Err(BlobError::invalid("session is inactive or expired"));
         }
@@ -116,7 +116,7 @@ impl DefaultUploadCoordinator {
         session.revision = expected
             .checked_add(1)
             .ok_or_else(|| BlobError::invalid("session revision exhausted"))?;
-        session.updated_at = chrono::Utc::now().timestamp();
+        session.updated_at = jiff::Timestamp::now().as_second();
         if self
             .sessions
             .compare_and_swap(expected, session.clone())
@@ -256,7 +256,7 @@ impl DefaultUploadCoordinator {
             size_bytes: staged.size,
             checksum: Some(staged.checksum.clone()),
             etag: None,
-            uploaded_at: chrono::Utc::now().timestamp(),
+            uploaded_at: jiff::Timestamp::now().as_second(),
         };
         let result = self
             .store
@@ -350,7 +350,7 @@ impl DefaultUploadCoordinator {
             return Err(BlobError::upload_failed("completed object size mismatch"));
         }
         session.status = UploadStatus::Completed {
-            completed_at: chrono::Utc::now().timestamp(),
+            completed_at: jiff::Timestamp::now().as_second(),
         };
         if self.config.checksum_alg.is_some() {
             session.completion_checksum = Some(checksum.clone());
@@ -413,7 +413,7 @@ impl UploadCoordinator for DefaultUploadCoordinator {
                 "object key does not match tenant and blob identity",
             ));
         }
-        let now = chrono::Utc::now().timestamp();
+        let now = jiff::Timestamp::now().as_second();
         let session = UploadSession {
             revision: 0,
             completion_checksum: None,
@@ -488,7 +488,7 @@ impl UploadCoordinator for DefaultUploadCoordinator {
             ));
         }
         session.status = UploadStatus::Aborted {
-            aborted_at: chrono::Utc::now().timestamp(),
+            aborted_at: jiff::Timestamp::now().as_second(),
         };
         let session = self
             .replace(session)

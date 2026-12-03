@@ -5,7 +5,7 @@ use anyhow::{ensure, Context, Result};
 use futures::StreamExt;
 use serde_json::Value;
 use std::sync::Arc;
-use typedb_driver::{given::GivenRows, Transaction, TypeDBDriver};
+use typedb_driver::{concept::temporal::Datetime, given::GivenRows, Transaction, TypeDBDriver};
 use typeql::{expression::Expression, query::QueryStructure, TypeRef, Variable};
 mod compiler;
 
@@ -198,10 +198,11 @@ impl SchemaPolicyAdapter {
                 ],
                 1,
             );
+            let now = time::OffsetDateTime::now_utc();
             rows.push_row(vec![
                 scope.tenant.clone().into(),
                 scope.actor.clone().into(),
-                chrono::Utc::now().naive_utc().into(),
+                Datetime::from_timestamp(now.unix_timestamp(), now.nanosecond())?.into(),
             ])?;
             let mut result = if write && requires_checkpoints(&pipeline.stages) {
                 phase = "executing checkpoint pipeline";

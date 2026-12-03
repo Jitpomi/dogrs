@@ -1,6 +1,6 @@
 pub mod json;
 
-use chrono::{DateTime, Utc};
+use crate::QueueTimestamp;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -43,7 +43,7 @@ pub trait JobCodec: Send + Sync {
 ///
 /// Both fields are `None` by default:
 /// - `queue` defaults to `J::JOB_TYPE` (each job type routes to its own queue).
-/// - `run_at` defaults to `Utc::now()` (immediate execution).
+/// - `run_at` defaults to `QueueTimestamp::now()` (immediate execution).
 ///
 /// Use `QueueAdapter::enqueue_opts` to pass non-default values.
 #[derive(Debug, Clone, Default)]
@@ -53,7 +53,7 @@ pub struct EnqueueOptions {
 
     /// Earliest time the job is eligible for processing. `None` means "run
     /// immediately". Useful for delayed or scheduled jobs.
-    pub run_at: Option<DateTime<Utc>>,
+    pub run_at: Option<QueueTimestamp>,
 }
 
 impl EnqueueOptions {
@@ -67,7 +67,7 @@ impl EnqueueOptions {
     /// Shortcut for `EnqueueOptions::default().with_run_at(run_at)`. Combine
     /// with [`Self::with_queue`] to set both fields:
     /// `EnqueueOptions::scheduled(t).with_queue("priority-q")`.
-    pub fn scheduled(run_at: DateTime<Utc>) -> Self {
+    pub fn scheduled(run_at: QueueTimestamp) -> Self {
         Self {
             run_at: Some(run_at),
             ..Default::default()
@@ -79,10 +79,10 @@ impl EnqueueOptions {
     /// Can be chained:
     /// ```
     /// # use dog_queue::codec::EnqueueOptions;
-    /// # use chrono::Utc;
+    /// # use dog_queue::QueueTimestamp;
     /// let opts = EnqueueOptions::default()
     ///     .with_queue("email-high")
-    ///     .with_run_at(Utc::now());
+    ///     .with_run_at(QueueTimestamp::now());
     /// ```
     pub fn with_queue(mut self, queue: impl Into<String>) -> Self {
         self.queue = Some(queue.into());
@@ -94,10 +94,10 @@ impl EnqueueOptions {
     /// Can be chained:
     /// ```
     /// # use dog_queue::codec::EnqueueOptions;
-    /// # use chrono::Utc;
-    /// let opts = EnqueueOptions::scheduled(Utc::now()).with_queue("priority-q");
+    /// # use dog_queue::QueueTimestamp;
+    /// let opts = EnqueueOptions::scheduled(QueueTimestamp::now()).with_queue("priority-q");
     /// ```
-    pub fn with_run_at(mut self, run_at: DateTime<Utc>) -> Self {
+    pub fn with_run_at(mut self, run_at: QueueTimestamp) -> Self {
         self.run_at = Some(run_at);
         self
     }
@@ -185,7 +185,7 @@ impl CodecRegistry {
     /// - `opts.queue`: if `None`, defaults to `J::JOB_TYPE` (each job type gets
     ///   its own queue). Pass a name explicitly to support multi-queue routing or
     ///   priority lanes (e.g. `"email-high"` vs `"email-low"`).
-    /// - `opts.run_at`: if `None`, defaults to `Utc::now()` (run immediately).
+    /// - `opts.run_at`: if `None`, defaults to `QueueTimestamp::now()` (run immediately).
     ///   Set this to schedule delayed jobs without constructing `JobMessage` manually.
     ///
     /// Payload size enforcement (against `QueueConfig::max_payload_size`) is
@@ -213,7 +213,7 @@ impl CodecRegistry {
             queue: opts.queue.unwrap_or_else(|| J::JOB_TYPE.to_string()),
             priority: J::PRIORITY,
             max_retries: J::MAX_RETRIES,
-            run_at: opts.run_at.unwrap_or_else(Utc::now),
+            run_at: opts.run_at.unwrap_or_else(QueueTimestamp::now),
             traceparent: None,
             idempotency_key: job.idempotency_key().map(|k| k.into_owned()),
         })

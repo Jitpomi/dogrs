@@ -25,7 +25,13 @@ impl JobsAdapter {
 
         let mut opts = dog_queue::EnqueueOptions::immediate();
         if delay_seconds > 0 {
-            opts = opts.with_run_at(chrono::Utc::now() + chrono::Duration::seconds(delay_seconds));
+            opts = opts.with_run_at(
+                std::time::SystemTime::try_from(
+                    jiff::Timestamp::now()
+                        .checked_add(jiff::SignedDuration::from_secs(delay_seconds))?,
+                )?
+                .into(),
+            );
         }
 
         match job_type {
@@ -44,7 +50,7 @@ impl JobsAdapter {
                     "job_type": "gps_tracking",
                     "assignment_id": assignment_id,
                     "delay_seconds": delay_seconds,
-                    "timestamp": chrono::Utc::now().to_rfc3339()
+                    "timestamp": jiff::Timestamp::now().strftime("%Y-%m-%dT%H:%M:%S%.f+00:00").to_string()
                 }))
             }
             "route_rebalancing" => {
@@ -68,7 +74,7 @@ impl JobsAdapter {
                     "status": "enqueued",
                     "job_type": "route_rebalancing",
                     "delay_seconds": delay_seconds,
-                    "timestamp": chrono::Utc::now().to_rfc3339()
+                    "timestamp": jiff::Timestamp::now().strftime("%Y-%m-%dT%H:%M:%S%.f+00:00").to_string()
                 }))
             }
             _ => Err(anyhow::anyhow!("Unknown job type: {}", job_type)),

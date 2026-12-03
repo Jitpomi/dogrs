@@ -9,7 +9,7 @@ pub async fn contract(
     let stranger = QueueCtx::new(format!("stranger-{}", uuid::Uuid::new_v4()));
     let mut msg = JobMessage::new("test", vec![1, 2, 3], "json", "q")
         .with_idempotency_key("same")
-        .with_run_at(chrono::Utc::now() - chrono::Duration::seconds(1));
+        .with_run_at(dog_queue::QueueTimestamp::now() - time::Duration::seconds(1));
     msg.traceparent = Some("00-11111111111111111111111111111111-2222222222222222-01".into());
     let (left, right) = tokio::join!(
         a.enqueue(tenant.clone(), msg.clone()),
@@ -145,7 +145,7 @@ pub async fn contract(
         .enqueue(
             tenant.clone(),
             JobMessage::new("cancel", vec![], "json", "q")
-                .with_run_at(chrono::Utc::now() - chrono::Duration::seconds(1)),
+                .with_run_at(dog_queue::QueueTimestamp::now() - time::Duration::seconds(1)),
         )
         .await
         .unwrap();
@@ -161,7 +161,7 @@ pub async fn contract(
         .enqueue(
             tenant.clone(),
             JobMessage::new("retry", vec![], "json", "q")
-                .with_run_at(chrono::Utc::now() - chrono::Duration::seconds(1)),
+                .with_run_at(dog_queue::QueueTimestamp::now() - time::Duration::seconds(1)),
         )
         .await
         .unwrap();
@@ -174,7 +174,7 @@ pub async fn contract(
         retry.clone(),
         lease.lease_token,
         "retry me".into(),
-        Some(chrono::Utc::now() - chrono::Duration::seconds(1)),
+        Some(dog_queue::QueueTimestamp::now() - time::Duration::seconds(1)),
     )
     .await
     .unwrap();
@@ -189,7 +189,7 @@ pub async fn contract(
         .enqueue(
             tenant.clone(),
             JobMessage::new("expire", vec![], "json", "q")
-                .with_run_at(chrono::Utc::now() - chrono::Duration::seconds(1)),
+                .with_run_at(dog_queue::QueueTimestamp::now() - time::Duration::seconds(1)),
         )
         .await
         .unwrap();

@@ -2,7 +2,6 @@
 
 use anyhow::Result;
 use async_trait::async_trait;
-use chrono::Utc;
 use dog_core::errors::DogError;
 use dog_core::hooks::{DogAfterHook, DogBeforeHook, HookContext, HookResult};
 use serde_json::{json, Value};
@@ -13,7 +12,9 @@ use crate::services::BlogParams;
 use super::PostParams;
 
 fn now_ts() -> String {
-    Utc::now().to_rfc3339()
+    jiff::Timestamp::now()
+        .strftime("%Y-%m-%dT%H:%M:%S%.f+00:00")
+        .to_string()
 }
 
 pub struct ValidatePostAuthorExists;

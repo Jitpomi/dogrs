@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use crate::QueueTimestamp;
 use std::sync::Arc;
 use tracing::debug;
 
@@ -63,7 +63,7 @@ impl ObservabilityLayer {
         job_id: &JobId,
         job_type: &str,
         error: &str,
-        retry_at: DateTime<Utc>,
+        retry_at: QueueTimestamp,
     ) {
         self.metrics.increment_jobs_retried(job_type);
         debug!(
