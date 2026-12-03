@@ -19,18 +19,22 @@ async fn login(app: &DogApp<Value, AuthDemoParams>, service: bool) -> actix_web:
         redirect.push_str("/service");
     }
     match providers::authorize_url_for_redirect(&config, &redirect) {
-        Ok(login) => actix_web::HttpResponse::TemporaryRedirect()
-            .insert_header((actix_web::http::header::LOCATION, login.location))
-            .cookie(
-                actix_web::cookie::Cookie::build("dogrs_oauth_state", login.state)
-                    .http_only(true)
-                    .secure(login.secure_cookie)
-                    .same_site(actix_web::cookie::SameSite::Lax)
-                    .path("/oauth/google")
-                    .max_age(actix_web::cookie::time::Duration::minutes(10))
-                    .finish(),
-            )
-            .finish(),
+        Ok(login) => {
+            let state_cookie = cookie::Cookie::build(("dogrs_oauth_state", login.state))
+                .http_only(true)
+                .secure(login.secure_cookie)
+                .same_site(cookie::SameSite::Lax)
+                .path("/oauth/google")
+                .max_age(cookie::time::Duration::minutes(10))
+                .build();
+            actix_web::HttpResponse::TemporaryRedirect()
+                .insert_header((actix_web::http::header::LOCATION, login.location))
+                .append_header((
+                    actix_web::http::header::SET_COOKIE,
+                    state_cookie.to_string(),
+                ))
+                .finish()
+        }
         Err(err) => {
             tracing::error!(%err, "OAuth login failed");
             actix_web::HttpResponse::ServiceUnavailable().finish()
