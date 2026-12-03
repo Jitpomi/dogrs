@@ -55,6 +55,12 @@ packages. JITPOMI owns the following compatibility branches and their maintenanc
   and exported macros use maintained pastey. Upstream parser/packet tests and
   updated route examples exercise the same public and wire behavior on Linux.
 
+The workspace pins the TypeQL 3.15.0 backport of the unused Chrono formatter
+removal, the OAuth2 5.1 Chrono-to-Jiff proposal, and the merged RSKafka
+Chrono-to-Jiff change. The latter two pins require matching registry releases
+before publishing crates that depend on those APIs. The workspace audit
+continues to report the remaining Chrono dependency paths.
+
 Iroh blobs moves to registry 0.105 and Bao tree uses upstream's immutable
 `d50f2b2` commit, which removes unused procedural macro support while retaining
 validation, streaming and filesystem features. The coroutine implementation

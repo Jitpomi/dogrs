@@ -31,7 +31,7 @@ impl MemoryUploadSessionStore {
     /// their trusted owner context, then forget them after successful cleanup.
     /// Completing sessions must be reconciled by retrying completion instead.
     pub fn expired(&self) -> Vec<UploadSession> {
-        let now = chrono::Utc::now().timestamp();
+        let now = jiff::Timestamp::now().as_second();
         self.sessions
             .lock()
             .unwrap()

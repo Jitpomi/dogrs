@@ -121,7 +121,7 @@ pub mod rskafka {
                         key: None,
                         value: Some(b"dogrs-wakeup-v1".to_vec()),
                         headers: Default::default(),
-                        timestamp: chrono::Utc::now(),
+                        timestamp: jiff::Timestamp::now(),
                     }],
                     Compression::default(),
                 )
@@ -132,7 +132,8 @@ pub mod rskafka {
         async fn receive(&self) -> QueueResult<bool> {
             let mut offset = self.offset.lock().await;
             match self.partition.fetch_records(*offset, 1..65536, 20).await {
-                Ok((records, _)) => {
+                Ok(result) => {
+                    let records = result.records;
                     if let Some(last) = records.last() {
                         *offset = last.offset + 1;
                     }

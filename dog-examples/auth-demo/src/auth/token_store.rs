@@ -4,7 +4,15 @@
 use anyhow::Result;
 use dog_auth::core::TokenStore;
 use sha2::{Digest, Sha256};
-use std::{fs::OpenOptions, path::PathBuf};
+use std::{
+    fs::OpenOptions,
+    path::PathBuf,
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+fn unix_seconds() -> Result<i64> {
+    Ok(i64::try_from(SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs())?)
+}
 
 pub struct FileTokenStore {
     directory: PathBuf,
@@ -34,7 +42,7 @@ impl FileTokenStore {
         let path = self.path(issuer, jti);
         let directory = self.directory.clone();
         tokio::task::spawn_blocking(move || {
-            if expires_at <= chrono::Utc::now().timestamp() {
+            if expires_at <= unix_seconds()? {
                 return Ok(false);
             }
             let mut options = OpenOptions::new();
@@ -85,7 +93,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let a = FileTokenStore::new(dir.path()).unwrap();
         let b = FileTokenStore::new(dir.path()).unwrap();
-        let expires = chrono::Utc::now().timestamp() + 60;
+        let expires = unix_seconds().unwrap() + 60;
         let (x, y) = tokio::join!(
             a.consume_refresh("issuer", "token", expires),
             b.consume_refresh("issuer", "token", expires)

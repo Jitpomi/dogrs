@@ -24,7 +24,6 @@ anyhow = "1.0"
 jsonwebtoken = "10.4"
 dotenvy = "0.15"
 uuid = { version = "1.23", features = ["v4"] }
-chrono = { version = "0.4", features = ["serde"] }
 async-trait = "0.1"
 validator = { version = "0.20.0", features = ["derive"] }
 tracing = "0.1"
