@@ -21,7 +21,7 @@ let leased = backend.dequeue(ctx, &["default"]).await?.unwrap();
 // Assert: atomic lease assignment
 assert_eq!(leased.record.job_id, job_id);
 assert!(leased.lease_token.as_str().len() > 0);
-assert!(leased.lease_until > Utc::now());
+assert!(leased.lease_until > QueueTimestamp::now());
 
 // Verify status reflects lease
 let status = backend.get_status(ctx, job_id).await?;
@@ -151,7 +151,7 @@ assert!(matches!(fail_result, Err(QueueError::JobCanceled)));
 ```rust
 // Arrange: enqueue, lease, ack_fail with retry_at
 let leased = backend.dequeue(ctx, &["default"]).await?.unwrap();
-let retry_at = Utc::now() + Duration::from_secs(60);
+let retry_at = QueueTimestamp::now() + time::Duration::seconds(60);
 
 // Act: ack_fail with retry_at
 backend.ack_fail(ctx, leased.record.job_id, leased.lease_token, "retryable error".to_string(), Some(retry_at)).await?;
@@ -201,12 +201,12 @@ for attempt in 1..=3 {
     
     if attempt <= 2 {
         // Schedule retry
-        let retry_at = Utc::now() + Duration::from_secs(1);
+        let retry_at = QueueTimestamp::now() + time::Duration::seconds(1);
         backend.ack_fail(ctx, job_id, leased.lease_token, "retry error".to_string(), Some(retry_at)).await?;
         backend.advance_time_to(retry_at + Duration::from_secs(1)).await?;
     } else {
         // Final attempt - should transition to Failed
-        backend.ack_fail(ctx, job_id, leased.lease_token, "final error".to_string(), Some(Utc::now())).await?;
+        backend.ack_fail(ctx, job_id, leased.lease_token, "final error".to_string(), Some(QueueTimestamp::now())).await?;
     }
 }
 
@@ -375,7 +375,7 @@ pub trait BackendTestHelpers {
     async fn run_reaper_tick(&self) -> QueueResult<()>;
     
     /// Advance backend's concept of time (for testing retry_at)
-    async fn advance_time_to(&self, target_time: DateTime<Utc>) -> QueueResult<()>;
+    async fn advance_time_to(&self, target_time: QueueTimestamp) -> QueueResult<()>;
 }
 ```
 

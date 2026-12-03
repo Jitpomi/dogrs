@@ -189,7 +189,7 @@ mod tests {
             queue: "default".to_string(),
             priority: JobPriority::Normal,
             max_retries: 3,
-            run_at: chrono::Utc::now(),
+            run_at: crate::QueueTimestamp::now(),
             traceparent: None,
             idempotency_key: None,
         };

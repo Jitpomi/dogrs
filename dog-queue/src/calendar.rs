@@ -1,8 +1,9 @@
 //! Anchor-preserving UTC calendar arithmetic for durable schedulers.
 //! Domain policy selects a period; this module has no financial or tenant rules.
+use crate::QueueTimestamp;
 use crate::{QueueError, QueueResult};
-use chrono::{DateTime, Duration, Months};
 use serde::{Deserialize, Serialize};
+use time::Duration;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "unit", rename_all = "snake_case")]
 pub enum CalendarPeriod {
@@ -15,7 +16,7 @@ impl CalendarPeriod {
         let invalid = || {
             QueueError::InvalidConfig("Invalid calendar period or exhausted UTC calendar".into())
         };
-        let at = DateTime::from_timestamp(anchor, 0).ok_or_else(invalid)?;
+        let at = QueueTimestamp::from_timestamp(anchor, 0).ok_or_else(invalid)?;
         let result = match self {
             Self::Once => {
                 if sequence == 0 {
@@ -32,8 +33,10 @@ impl CalendarPeriod {
                     .checked_mul(i64::from(sequence))
                     .ok_or_else(invalid)?;
                 Some(
-                    at.checked_add_signed(Duration::try_days(days).ok_or_else(invalid)?)
-                        .ok_or_else(invalid)?,
+                    at.checked_add(Duration::seconds(
+                        days.checked_mul(86_400).ok_or_else(invalid)?,
+                    ))
+                    .ok_or_else(invalid)?,
                 )
             }
             Self::Months { every } => {
@@ -41,10 +44,8 @@ impl CalendarPeriod {
                     return Err(invalid());
                 }
                 Some(
-                    at.checked_add_months(Months::new(
-                        every.checked_mul(sequence).ok_or_else(invalid)?,
-                    ))
-                    .ok_or_else(invalid)?,
+                    at.checked_add_months(every.checked_mul(sequence).ok_or_else(invalid)?)
+                        .ok_or_else(invalid)?,
                 )
             }
         };
@@ -55,7 +56,7 @@ impl CalendarPeriod {
 mod tests {
     use super::*;
     fn stamp(v: &str) -> i64 {
-        DateTime::parse_from_rfc3339(v).unwrap().timestamp()
+        v.parse::<QueueTimestamp>().unwrap().timestamp()
     }
     #[test]
     fn original_anchor_survives_month_ends_and_leap_years() {

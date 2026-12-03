@@ -221,7 +221,7 @@ async fn test_idempotent_enqueue_executes_once() {
         queue: "counting_job".to_string(),
         priority: JobPriority::Normal,
         max_retries: 3,
-        run_at: chrono::Utc::now(),
+        run_at: crate::QueueTimestamp::now(),
         traceparent: None,
         idempotency_key: Some("unique-op-123".to_string()),
     };
@@ -392,7 +392,7 @@ async fn test_lease_expiry_requeues_job() {
         queue: "counting_job".to_string(),
         priority: JobPriority::Normal,
         max_retries: 3,
-        run_at: chrono::Utc::now(),
+        run_at: crate::QueueTimestamp::now(),
         traceparent: None,
         idempotency_key: None,
     };

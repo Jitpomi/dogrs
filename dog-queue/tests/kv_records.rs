@@ -9,7 +9,7 @@ async fn history_and_reuse(a: Arc<dyn QueueBackend>, b: Arc<dyn QueueBackend>) {
     for n in 0..40 {
         let message = JobMessage::new("history", payload.clone(), "bytes", "q")
             .with_idempotency_key("reusable")
-            .with_run_at(chrono::Utc::now() - chrono::Duration::seconds(1));
+            .with_run_at(dog_queue::QueueTimestamp::now() - time::Duration::seconds(1));
         let (left, right) = tokio::join!(
             a.enqueue(ctx.clone(), message.clone()),
             b.enqueue(ctx.clone(), message)
@@ -51,7 +51,7 @@ async fn history_and_reuse(a: Arc<dyn QueueBackend>, b: Arc<dyn QueueBackend>) {
             ctx.clone(),
             JobMessage::new("parallel", payload.clone(), "bytes", "q")
                 .with_idempotency_key(n.to_string())
-                .with_run_at(chrono::Utc::now() - chrono::Duration::seconds(1)),
+                .with_run_at(dog_queue::QueueTimestamp::now() - time::Duration::seconds(1)),
         )
         .await
         .unwrap();
@@ -86,7 +86,7 @@ async fn history_and_reuse(a: Arc<dyn QueueBackend>, b: Arc<dyn QueueBackend>) {
     let make = |priority| {
         JobMessage::new("order", vec![7], "bytes", "q")
             .with_priority(priority)
-            .with_run_at(chrono::Utc::now() - chrono::Duration::seconds(1))
+            .with_run_at(dog_queue::QueueTimestamp::now() - time::Duration::seconds(1))
     };
     a.enqueue(foreign.clone(), make(dog_queue::JobPriority::Critical))
         .await
@@ -166,7 +166,7 @@ async fn redis_claim_contention_is_an_empty_poll_not_an_error() {
             .enqueue(
                 ctx.clone(),
                 JobMessage::new("race", vec![1], "bytes", "q")
-                    .with_run_at(chrono::Utc::now() - chrono::Duration::seconds(1)),
+                    .with_run_at(dog_queue::QueueTimestamp::now() - time::Duration::seconds(1)),
             )
             .await
             .unwrap();

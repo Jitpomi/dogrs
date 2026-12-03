@@ -5,13 +5,13 @@ use super::{
     durable::{Operation, Outcome, StateStore, StoredRecord, TenantState},
     nats::NatsStore,
 };
+use crate::QueueTimestamp;
 use crate::{JobId, QueueError, QueueResult};
 use async_nats::jetstream::{
     consumer::{push::OrderedConfig, DeliverPolicy, ReplayPolicy},
     kv,
 };
 use async_trait::async_trait;
-use chrono::Utc;
 use futures::{StreamExt, TryStreamExt};
 use sha2::{Digest, Sha256};
 use std::{future::Future, sync::Arc, time::Duration};
@@ -21,27 +21,27 @@ fn error(e: impl std::fmt::Display) -> QueueError {
 }
 // A late reply cannot establish that a lease-sensitive write committed in time.
 // Timeout cancels local waiting, not a remotely dispatched commit. Never replay it.
-async fn lease_write<F>(until: Option<chrono::DateTime<Utc>>, write: F) -> QueueResult<bool>
+async fn lease_write<F>(until: Option<crate::QueueTimestamp>, write: F) -> QueueResult<bool>
 where
     F: Future<Output = QueueResult<bool>>,
 {
     let Some(until) = until else {
         return write.await;
     };
-    let remaining = (until - Utc::now())
-        .to_std()
+    let remaining: std::time::Duration = (until - QueueTimestamp::now())
+        .try_into()
         .map_err(|_| QueueError::LeaseExpired)?;
     if remaining.is_zero() {
         return Err(QueueError::LeaseExpired);
     }
     match tokio::time::timeout(remaining, write).await {
         Ok(Ok(false)) => Ok(false),
-        Ok(Ok(true)) if Utc::now() < until => Ok(true),
+        Ok(Ok(true)) if QueueTimestamp::now() < until => Ok(true),
         Ok(Err(err)) => Err(err),
         _ => Err(error("JetStream lease deadline elapsed while awaiting write; commit outcome may be unknown; reconcile status before retrying")),
     }
 }
-fn mutation_deadline(row: &StoredRecord, op: &Operation) -> Option<chrono::DateTime<Utc>> {
+fn mutation_deadline(row: &StoredRecord, op: &Operation) -> Option<crate::QueueTimestamp> {
     if matches!(
         op,
         Operation::Complete(..)
@@ -55,7 +55,7 @@ fn mutation_deadline(row: &StoredRecord, op: &Operation) -> Option<chrono::DateT
     }
 }
 fn valid_claim(job: &crate::LeasedJob) -> QueueResult<()> {
-    if job.record.lease_expired(Utc::now()) {
+    if job.record.lease_expired(QueueTimestamp::now()) {
         Err(QueueError::LeaseExpired)
     } else {
         Ok(())
@@ -193,10 +193,10 @@ impl Index {
         let Some(entries) = self.tenant(tenant) else {
             return Ok(None);
         };
-        let now = Utc::now();
+        let now = QueueTimestamp::now();
         let mut candidate: Option<(
             std::cmp::Reverse<crate::JobPriority>,
-            chrono::DateTime<Utc>,
+            crate::QueueTimestamp,
             JobId,
         )> = None;
         for entry in entries.iter() {
@@ -239,7 +239,7 @@ impl Index {
         let changed = self.notifications.entry(tenant.into()).or_default().clone();
         let runnable = |row: &Result<StoredRecord, String>| {
             row.as_ref().is_ok_and(|row| {
-                let now = Utc::now();
+                let now = QueueTimestamp::now();
                 row.record.message.run_at <= now && row.record.status.is_eligible(now)
             })
         };
@@ -729,7 +729,7 @@ impl NatsStore {
             state.apply_at(
                 tenant,
                 &Operation::Enqueue(super::durable::metadata_message(message)),
-                Utc::now(),
+                QueueTimestamp::now(),
             )?;
             let (_, mut row) = state.jobs.into_iter().next().unwrap();
             let id = JobId::from(format!("{hash}_{}", uuid::Uuid::new_v4()));
@@ -860,12 +860,14 @@ impl NatsStore {
                         self.retire(tenant, &key).await?;
                         break;
                     }
-                    if !row.record.lease_expired(Utc::now()) {
+                    if !row.record.lease_expired(QueueTimestamp::now()) {
                         break;
                     }
                     let mut state = TenantState::default();
                     state.jobs.insert(row.record.job_id.clone(), row);
-                    let Outcome::Reaped(mut rows) = state.apply_at(tenant, op, Utc::now())? else {
+                    let Outcome::Reaped(mut rows) =
+                        state.apply_at(tenant, op, QueueTimestamp::now())?
+                    else {
                         unreachable!()
                     };
                     let row = state.jobs.values().next().unwrap();
@@ -906,7 +908,7 @@ impl NatsStore {
                 // CAS the exact server revision. Stale errors (for example a
                 // remotely extended lease) and CAS conflicts fall through to
                 // the authoritative read below instead of escaping to callers.
-                if let Ok(Outcome::Done) = state.apply_at(tenant, op, Utc::now()) {
+                if let Ok(Outcome::Done) = state.apply_at(tenant, op, QueueTimestamp::now()) {
                     if lease_write(
                         deadline,
                         self.cas(
@@ -988,7 +990,7 @@ impl NatsStore {
                 state.jobs.insert(id.clone(), row);
                 if matches!(op, Operation::Dequeue(..)) {
                     if let Ok(Outcome::Lease(Some(mut job))) =
-                        state.apply_at(tenant, op, Utc::now())
+                        state.apply_at(tenant, op, QueueTimestamp::now())
                     {
                         // Observed metadata is usable only while its exact server
                         // revision remains current. No lease exists until CAS
@@ -1017,7 +1019,7 @@ impl NatsStore {
                         | Operation::Progress(..)
                         | Operation::Heartbeat(..)
                 ) {
-                    if let Ok(outcome) = state.apply_at(tenant, op, Utc::now()) {
+                    if let Ok(outcome) = state.apply_at(tenant, op, QueueTimestamp::now()) {
                         let row = &state.jobs[&id];
                         let value = serde_json::to_vec(row).map_err(error)?;
                         if lease_write(deadline, self.cas(&key, value, revision)).await? {
@@ -1069,7 +1071,7 @@ impl NatsStore {
             let deadline = mutation_deadline(&row, op);
             let mut state = TenantState::default();
             state.jobs.insert(id.clone(), row);
-            let mut outcome = state.apply_at(tenant, op, Utc::now())?;
+            let mut outcome = state.apply_at(tenant, op, QueueTimestamp::now())?;
             match &mut outcome {
                 Outcome::Record(record) => {
                     record.message.payload_bytes = self.bytes(tenant, &id).await?;
@@ -1187,12 +1189,12 @@ mod tests {
         duplicate.as_mut().enable();
         index.observe(key.clone(), 1, serde_json::to_vec(&row).unwrap(), false);
         row.record.status = crate::JobStatus::Processing {
-            lease_until: Utc::now() + chrono::Duration::seconds(30),
+            lease_until: QueueTimestamp::now() + time::Duration::seconds(30),
         };
         index.observe(key.clone(), 2, serde_json::to_vec(&row).unwrap(), false);
         assert!(duplicate.now_or_never().is_none());
         row.record.status = crate::JobStatus::Completed {
-            completed_at: Utc::now(),
+            completed_at: QueueTimestamp::now(),
         };
         let terminal = serde_json::to_vec(&row).unwrap();
         index.observe(key.clone(), 3, terminal.clone(), false);
@@ -1287,7 +1289,7 @@ mod tests {
         let ctx = QueueCtx::new("hint-race");
         let message = || {
             JobMessage::new("hint", vec![1; 65536], "bytes", "q")
-                .with_run_at(Utc::now() - chrono::Duration::seconds(1))
+                .with_run_at(QueueTimestamp::now() - time::Duration::seconds(1))
         };
         let first = backend.enqueue(ctx.clone(), message()).await.unwrap();
         let index = backend.store.index().await.unwrap();
@@ -1359,7 +1361,7 @@ mod tests {
             .apply_at(
                 "hint-race",
                 &Operation::Complete(old.clone(), lease.lease_token, None),
-                Utc::now(),
+                QueueTimestamp::now(),
             )
             .unwrap();
         let terminal = &state.jobs[&old];
@@ -1403,7 +1405,10 @@ mod tests {
         // preserve live jobs, and fence a delayed archiver after deletion.
         assert_eq!(
             backend
-                .purge_terminal_before(ctx.clone(), Utc::now() + chrono::Duration::seconds(1))
+                .purge_terminal_before(
+                    ctx.clone(),
+                    QueueTimestamp::now() + time::Duration::seconds(1)
+                )
                 .await
                 .unwrap(),
             5
@@ -1761,14 +1766,14 @@ mod lease_deadline_tests {
             .apply_at(
                 "test",
                 &Operation::Enqueue(crate::JobMessage::new("work", vec![], "bytes", "q")),
-                Utc::now(),
+                QueueTimestamp::now(),
             )
             .unwrap();
         let Outcome::Lease(Some(job)) = state
             .apply_at(
                 "test",
                 &Operation::Dequeue(vec!["q".into()], Duration::from_millis(20)),
-                Utc::now(),
+                QueueTimestamp::now(),
             )
             .unwrap()
         else {
@@ -1780,16 +1785,19 @@ mod lease_deadline_tests {
     }
     #[tokio::test]
     async fn expired_write_is_never_polled() {
-        let result = lease_write(Some(Utc::now() - chrono::Duration::seconds(1)), async {
-            panic!("expired write must not be submitted");
-        })
+        let result = lease_write(
+            Some(QueueTimestamp::now() - time::Duration::seconds(1)),
+            async {
+                panic!("expired write must not be submitted");
+            },
+        )
         .await;
         assert!(matches!(result, Err(QueueError::LeaseExpired)));
     }
     #[tokio::test]
     async fn delayed_acknowledgement_is_uncertain_not_success() {
         let result = lease_write(
-            Some(Utc::now() + chrono::Duration::milliseconds(20)),
+            Some(QueueTimestamp::now() + time::Duration::milliseconds(20)),
             async {
                 tokio::time::sleep(Duration::from_millis(100)).await;
                 Ok(true)
@@ -1799,19 +1807,17 @@ mod lease_deadline_tests {
         assert!(
             matches!(result, Err(QueueError::Internal(message)) if message.contains("outcome may be unknown"))
         );
-        assert!(
-            lease_write(Some(Utc::now() + chrono::Duration::seconds(1)), async {
-                Ok(true)
-            })
-            .await
-            .unwrap()
-        );
-        assert!(
-            !lease_write(Some(Utc::now() + chrono::Duration::seconds(1)), async {
-                Ok(false)
-            })
-            .await
-            .unwrap()
-        );
+        assert!(lease_write(
+            Some(QueueTimestamp::now() + time::Duration::seconds(1)),
+            async { Ok(true) }
+        )
+        .await
+        .unwrap());
+        assert!(!lease_write(
+            Some(QueueTimestamp::now() + time::Duration::seconds(1)),
+            async { Ok(false) }
+        )
+        .await
+        .unwrap());
     }
 }

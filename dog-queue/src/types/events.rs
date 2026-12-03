@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use crate::QueueTimestamp;
 use serde::{Deserialize, Serialize};
 
 use super::JobId;
@@ -12,31 +12,31 @@ pub enum JobEvent {
         tenant_id: String,
         queue: String,
         job_type: String,
-        at: DateTime<Utc>,
+        at: QueueTimestamp,
     },
 
     /// Job was leased by a worker
     Leased {
         job_id: JobId,
         tenant_id: String,
-        lease_until: DateTime<Utc>,
-        at: DateTime<Utc>,
+        lease_until: QueueTimestamp,
+        at: QueueTimestamp,
     },
 
     /// Job is being retried
     Retrying {
         job_id: JobId,
         tenant_id: String,
-        retry_at: DateTime<Utc>,
+        retry_at: QueueTimestamp,
         error: String,
-        at: DateTime<Utc>,
+        at: QueueTimestamp,
     },
 
     /// Job completed successfully
     Completed {
         job_id: JobId,
         tenant_id: String,
-        at: DateTime<Utc>,
+        at: QueueTimestamp,
     },
 
     /// Job failed permanently
@@ -44,14 +44,14 @@ pub enum JobEvent {
         job_id: JobId,
         tenant_id: String,
         error: String,
-        at: DateTime<Utc>,
+        at: QueueTimestamp,
     },
 
     /// Job was canceled
     Canceled {
         job_id: JobId,
         tenant_id: String,
-        at: DateTime<Utc>,
+        at: QueueTimestamp,
     },
 
     /// Job heartbeat extended — emitted each time `heartbeat_extend` succeeds.
@@ -63,8 +63,8 @@ pub enum JobEvent {
     HeartbeatExtended {
         job_id: JobId,
         tenant_id: String,
-        new_lease_until: DateTime<Utc>,
-        at: DateTime<Utc>,
+        new_lease_until: QueueTimestamp,
+        at: QueueTimestamp,
     },
 }
 
@@ -112,7 +112,7 @@ impl JobEvent {
     }
 
     /// Get the timestamp from any event
-    pub fn timestamp(&self) -> &DateTime<Utc> {
+    pub fn timestamp(&self) -> &QueueTimestamp {
         match self {
             Self::Enqueued { at, .. }
             | Self::Leased { at, .. }

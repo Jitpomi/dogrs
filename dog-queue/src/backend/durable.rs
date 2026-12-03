@@ -1,12 +1,12 @@
 //! Shared transitions for a durable, tenant-scoped selection of job records.
 //! Stores must atomically lock or compare-and-swap the records they select.
 use super::{BoxStream, QueueBackend, ReapOutcome};
+use crate::QueueTimestamp;
 use crate::{
     types::LeaseToken, JobEvent, JobId, JobMessage, JobRecord, JobStatus, LeasedJob,
     QueueCapabilities, QueueCtx, QueueError, QueueResult,
 };
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, time::Duration};
 
@@ -51,7 +51,7 @@ pub(crate) enum Operation {
     Enqueue(JobMessage),
     Dequeue(Vec<String>, Duration),
     Complete(JobId, LeaseToken, Option<String>),
-    Fail(JobId, LeaseToken, String, Option<DateTime<Utc>>),
+    Fail(JobId, LeaseToken, String, Option<QueueTimestamp>),
     Heartbeat(JobId, LeaseToken, Duration),
     Progress(JobId, LeaseToken, u8),
     Cancel(JobId),
@@ -59,7 +59,7 @@ pub(crate) enum Operation {
     Snapshot(JobId),
     Snapshots(Vec<JobId>),
     Reap,
-    Purge(DateTime<Utc>),
+    Purge(QueueTimestamp),
 }
 pub(crate) enum Outcome {
     Id(JobId),
@@ -76,14 +76,14 @@ pub(crate) enum Outcome {
 impl TenantState {
     #[cfg(test)]
     pub(crate) fn apply(&mut self, tenant: &str, operation: &Operation) -> QueueResult<Outcome> {
-        self.apply_at(tenant, operation, Utc::now())
+        self.apply_at(tenant, operation, QueueTimestamp::now())
     }
 
     pub(crate) fn apply_at(
         &mut self,
         tenant: &str,
         operation: &Operation,
-        now: DateTime<Utc>,
+        now: QueueTimestamp,
     ) -> QueueResult<Outcome> {
         match operation {
             Operation::Enqueue(message) => {
@@ -138,8 +138,8 @@ impl TenantState {
                     return Ok(Outcome::Lease(None));
                 };
                 let until = now
-                    .checked_add_signed(
-                        chrono::Duration::from_std(*duration)
+                    .checked_add(
+                        time::Duration::try_from(*duration)
                             .map_err(|e| QueueError::InvalidConfig(e.to_string()))?,
                     )
                     .ok_or_else(|| QueueError::InvalidConfig("Lease duration overflow".into()))?;
@@ -212,7 +212,7 @@ impl TenantState {
                     let retry_at = if exhausted {
                         None
                     } else {
-                        Some(now + chrono::Duration::seconds(1))
+                        Some(now + time::Duration::seconds(1))
                     };
                     row.record.set_error("Lease expired".into());
                     if let Some(at) = retry_at {
@@ -303,8 +303,8 @@ impl TenantState {
                             .record
                             .lease_until()
                             .unwrap()
-                            .checked_add_signed(
-                                chrono::Duration::from_std(*duration)
+                            .checked_add(
+                                time::Duration::try_from(*duration)
                                     .map_err(|e| QueueError::InvalidConfig(e.to_string()))?,
                             )
                             .ok_or_else(|| {
@@ -384,7 +384,7 @@ impl<S: StateStore> QueueBackend for DurableBackend<S> {
         id: JobId,
         token: LeaseToken,
         error: String,
-        retry: Option<DateTime<Utc>>,
+        retry: Option<QueueTimestamp>,
     ) -> QueueResult<()> {
         self.store
             .update(&ctx.tenant_id, &Operation::Fail(id, token, error, retry))
@@ -501,7 +501,7 @@ impl<S: StateStore> DurableBackend<S> {
     pub async fn purge_terminal_before(
         &self,
         ctx: QueueCtx,
-        before: DateTime<Utc>,
+        before: QueueTimestamp,
     ) -> QueueResult<usize> {
         match self
             .store
@@ -613,9 +613,7 @@ mod authoritative_clock_tests {
     use super::*;
     #[test]
     fn lease_and_completion_use_supplied_clock_not_worker_wall_time() {
-        let now = DateTime::parse_from_rfc3339("2000-01-01T00:00:00Z")
-            .unwrap()
-            .with_timezone(&Utc);
+        let now = "2000-01-01T00:00:00Z".parse::<QueueTimestamp>().unwrap();
         let mut state = TenantState::default();
         let mut message = JobMessage::new("clock", vec![], "json", "q");
         message.run_at = now;
@@ -635,19 +633,19 @@ mod authoritative_clock_tests {
         else {
             panic!()
         };
-        assert_eq!(job.lease_until, now + chrono::Duration::seconds(10));
+        assert_eq!(job.lease_until, now + time::Duration::seconds(10));
         assert_eq!(job.record.created_at, now);
         state
             .apply_at(
                 "clock",
                 &Operation::Complete(id.clone(), job.lease_token, None),
-                now + chrono::Duration::seconds(1),
+                now + time::Duration::seconds(1),
             )
             .unwrap();
         let record = &state.jobs[&id].record;
-        assert_eq!(record.updated_at, now + chrono::Duration::seconds(1));
+        assert_eq!(record.updated_at, now + time::Duration::seconds(1));
         assert!(
-            matches!(record.status,JobStatus::Completed{completed_at} if completed_at == now+chrono::Duration::seconds(1))
+            matches!(record.status,JobStatus::Completed{completed_at} if completed_at == now+time::Duration::seconds(1))
         );
     }
 }

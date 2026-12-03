@@ -130,7 +130,7 @@ impl QueueBackend for Stalled {
         _: dog_queue::JobId,
         _: dog_queue::LeaseToken,
         _: String,
-        _: Option<chrono::DateTime<chrono::Utc>>,
+        _: Option<dog_queue::QueueTimestamp>,
     ) -> dog_queue::QueueResult<()> {
         unreachable!()
     }

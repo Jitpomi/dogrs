@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use crate::QueueTimestamp;
 use serde::{Deserialize, Serialize};
 
 use super::{JobId, JobMessage, LeaseToken};
@@ -15,22 +15,22 @@ pub enum JobStatus {
     Enqueued,
 
     /// Job is currently being processed by a worker
-    Processing { lease_until: DateTime<Utc> },
+    Processing { lease_until: QueueTimestamp },
 
     /// Job failed and is waiting to be retried
-    Retrying { retry_at: DateTime<Utc> },
+    Retrying { retry_at: QueueTimestamp },
 
     /// Job completed successfully
-    Completed { completed_at: DateTime<Utc> },
+    Completed { completed_at: QueueTimestamp },
 
     /// Job failed permanently (max retries exceeded or permanent error)
     Failed {
-        failed_at: DateTime<Utc>,
+        failed_at: QueueTimestamp,
         error: String,
     },
 
     /// Job was canceled
-    Canceled { canceled_at: DateTime<Utc> },
+    Canceled { canceled_at: QueueTimestamp },
 }
 
 impl JobStatus {
@@ -48,7 +48,7 @@ impl JobStatus {
     }
 
     /// Check if the job is eligible for processing (enqueued or retrying with retry_at <= now)
-    pub fn is_eligible(&self, now: DateTime<Utc>) -> bool {
+    pub fn is_eligible(&self, now: QueueTimestamp) -> bool {
         match self {
             Self::Enqueued => true,
             Self::Retrying { retry_at } => *retry_at <= now,
@@ -98,10 +98,10 @@ pub struct JobRecord {
     pub attempt: u32,
 
     /// When the job was created
-    pub created_at: DateTime<Utc>,
+    pub created_at: QueueTimestamp,
 
     /// When the job was last updated
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: QueueTimestamp,
 
     /// Last error message (if any)
     pub last_error: Option<String>,
@@ -133,7 +133,7 @@ pub struct JobRecord {
 impl JobRecord {
     /// Create a new job record
     pub fn new(job_id: JobId, tenant_id: impl Into<String>, message: JobMessage) -> Self {
-        let now = Utc::now();
+        let now = QueueTimestamp::now();
 
         // Always start as Enqueued regardless of run_at.
         // Delayed-job eligibility is enforced by the (priority, run_at, job_id) tuple
@@ -161,7 +161,7 @@ impl JobRecord {
     /// It lives inside [`JobStatus::Processing`] so that mutations via
     /// `heartbeat_extend` update both the eligibility check and the expiry
     /// check in a single write.
-    pub fn lease_until(&self) -> Option<DateTime<Utc>> {
+    pub fn lease_until(&self) -> Option<QueueTimestamp> {
         match &self.status {
             JobStatus::Processing { lease_until } => Some(*lease_until),
             _ => None,
@@ -169,7 +169,7 @@ impl JobRecord {
     }
 
     /// Check if the lease has expired
-    pub fn lease_expired(&self, now: DateTime<Utc>) -> bool {
+    pub fn lease_expired(&self, now: QueueTimestamp) -> bool {
         match &self.status {
             JobStatus::Processing { lease_until } => *lease_until < now,
             _ => false,
@@ -179,25 +179,25 @@ impl JobRecord {
     /// Set an error and update timestamp
     pub fn set_error(&mut self, error: String) {
         self.last_error = Some(error);
-        self.updated_at = Utc::now();
+        self.updated_at = QueueTimestamp::now();
     }
 
     /// Start processing with a lease.
     ///
     /// The `lease_until` timestamp is stored exclusively inside
     /// [`JobStatus::Processing`] — it is the single source of truth.
-    pub fn start_processing(&mut self, lease_token: LeaseToken, lease_until: DateTime<Utc>) {
+    pub fn start_processing(&mut self, lease_token: LeaseToken, lease_until: QueueTimestamp) {
         if !self.status.is_processing() {
             self.progress = None;
         }
         self.status = JobStatus::Processing { lease_until };
         self.lease_token = Some(lease_token);
-        self.updated_at = Utc::now();
+        self.updated_at = QueueTimestamp::now();
     }
 
     /// Complete the job successfully
     pub fn complete(&mut self) {
-        let now = Utc::now();
+        let now = QueueTimestamp::now();
         self.status = JobStatus::Completed { completed_at: now };
         self.lease_token = None;
         self.updated_at = now;
@@ -205,7 +205,7 @@ impl JobRecord {
 
     /// Fail the job permanently
     pub fn fail(&mut self, error: String) {
-        let now = Utc::now();
+        let now = QueueTimestamp::now();
         self.status = JobStatus::Failed {
             failed_at: now,
             error: error.clone(),
@@ -220,15 +220,15 @@ impl JobRecord {
     /// Does NOT increment `attempt` — that is `dequeue`'s job when the lease is
     /// created, making `dequeue` the sole source of truth for the attempt counter.
     /// Incrementing here AND in `dequeue` would silently halve the retry budget.
-    pub fn schedule_retry(&mut self, retry_at: DateTime<Utc>) {
+    pub fn schedule_retry(&mut self, retry_at: QueueTimestamp) {
         self.status = JobStatus::Retrying { retry_at };
         self.lease_token = None;
-        self.updated_at = Utc::now();
+        self.updated_at = QueueTimestamp::now();
     }
 
     /// Cancel the job
     pub fn cancel(&mut self) {
-        let now = Utc::now();
+        let now = QueueTimestamp::now();
         self.status = JobStatus::Canceled { canceled_at: now };
         self.lease_token = None;
         self.updated_at = now;
@@ -257,12 +257,12 @@ pub struct LeasedJob {
     /// `heartbeat_extend` returns only success or failure. Track successfully
     /// acknowledged extensions separately, or fetch fresh backend metadata;
     /// this field is not an authoritative post-heartbeat deadline.
-    pub lease_until: DateTime<Utc>,
+    pub lease_until: QueueTimestamp,
 }
 
 impl LeasedJob {
     /// Create a new leased job
-    pub fn new(record: JobRecord, lease_token: LeaseToken, lease_until: DateTime<Utc>) -> Self {
+    pub fn new(record: JobRecord, lease_token: LeaseToken, lease_until: QueueTimestamp) -> Self {
         Self {
             record,
             lease_token,
@@ -291,7 +291,7 @@ impl LeasedJob {
     ///
     /// Track successfully acknowledged extension durations separately, or fetch
     /// fresh backend metadata. `heartbeat_extend` does not return a deadline.
-    pub fn lease_valid(&self, now: DateTime<Utc>) -> bool {
+    pub fn lease_valid(&self, now: QueueTimestamp) -> bool {
         self.lease_until > now
     }
 
@@ -300,9 +300,9 @@ impl LeasedJob {
     /// > **Warning — stale after heartbeat extensions**
     ///
     /// Same stale-snapshot caveat as [`lease_valid`](Self::lease_valid).
-    pub fn lease_remaining(&self, now: DateTime<Utc>) -> Option<chrono::Duration> {
+    pub fn lease_remaining(&self, now: QueueTimestamp) -> Option<time::Duration> {
         let remaining = self.lease_until - now;
-        if remaining > chrono::Duration::zero() {
+        if remaining > time::Duration::ZERO {
             Some(remaining)
         } else {
             None
@@ -317,8 +317,8 @@ pub struct JobSnapshot {
     pub tenant_id: String,
     pub status: JobStatus,
     pub attempt: u32,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: QueueTimestamp,
+    pub updated_at: QueueTimestamp,
     pub last_error: Option<String>,
     pub result: Option<String>,
 

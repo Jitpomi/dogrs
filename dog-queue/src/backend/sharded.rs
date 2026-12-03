@@ -109,7 +109,7 @@ impl<B: QueueBackend + ?Sized> QueueBackend for ShardedBackend<B> {
         id: JobId,
         token: LeaseToken,
         error: String,
-        retry: Option<DateTime<Utc>>,
+        retry: Option<QueueTimestamp>,
     ) -> QueueResult<()> {
         self.backend_for(&ctx.tenant_id)
             .ack_fail(ctx, id, token, error, retry)

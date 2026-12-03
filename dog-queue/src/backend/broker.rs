@@ -4,12 +4,12 @@
 //! poll the ledger too, so a crash between its commit and publication cannot lose work.
 //! Only `ack_complete` commits job completion. Acknowledging a notification never does.
 use super::{BoxStream, QueueBackend, ReapOutcome};
+use crate::QueueTimestamp;
 use crate::{
     types::LeaseToken, JobEvent, JobId, JobMessage, JobRecord, JobStatus, LeasedJob,
     QueueCapabilities, QueueCtx, QueueResult,
 };
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use std::{
     sync::{
         atomic::{AtomicU64, Ordering},
@@ -189,7 +189,7 @@ impl<N: Notifications + 'static> QueueBackend for BrokerBackend<N> {
         id: JobId,
         token: LeaseToken,
         error: String,
-        retry: Option<DateTime<Utc>>,
+        retry: Option<QueueTimestamp>,
     ) -> QueueResult<()> {
         self.ledger.ack_fail(ctx, id, token, error, retry).await?;
         if retry.is_some() {

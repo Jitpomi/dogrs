@@ -1,5 +1,5 @@
+use crate::QueueTimestamp;
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use tokio::sync::broadcast;
@@ -17,7 +17,7 @@ use crate::{
 //   - `enqueue` can compare priorities without locking `jobs`
 //   - `dequeue` can check eligibility (run_at <= now) without locking `jobs`
 // This eliminates all nested-lock cross-reads between `queues` and `jobs`.
-type QueueEntry = (crate::JobPriority, DateTime<Utc>, JobId);
+type QueueEntry = (crate::JobPriority, QueueTimestamp, JobId);
 type TenantQueues = HashMap<String, HashMap<String, VecDeque<QueueEntry>>>;
 type IdempotencyMap = HashMap<(String, String, String, String), JobId>;
 
@@ -54,7 +54,7 @@ pub struct MemoryBackend {
 
     /// How long a dequeued lease is valid. Defaults to 5 minutes.
     /// Set via `MemoryBackend::with_lease_duration`.
-    pub(crate) lease_duration: chrono::Duration,
+    pub(crate) lease_duration: time::Duration,
 }
 
 impl MemoryBackend {
@@ -66,15 +66,15 @@ impl MemoryBackend {
             queues: Arc::new(RwLock::new(HashMap::new())),
             idempotency: Arc::new(RwLock::new(HashMap::new())),
             event_broadcaster,
-            lease_duration: chrono::Duration::seconds(300), // 5-minute default
+            lease_duration: time::Duration::seconds(300), // 5-minute default
         }
     }
 
     /// Override the default 5-minute lease duration.
     /// Use a shorter value (e.g. 30 s) in tests to exercise the reaper.
     pub fn with_lease_duration(mut self, duration: std::time::Duration) -> Self {
-        self.lease_duration = chrono::Duration::from_std(duration)
-            .expect("lease_duration is out of chrono::Duration range");
+        self.lease_duration = time::Duration::try_from(duration)
+            .expect("lease_duration is out of time::Duration range");
         self
     }
 }
@@ -126,7 +126,7 @@ impl QueueBackend for MemoryBackend {
         }
 
         let job_id = JobId::new();
-        let now = Utc::now();
+        let now = QueueTimestamp::now();
 
         // Create and store the job record.
         let record = JobRecord::new(job_id.clone(), &ctx.tenant_id, message.clone());
@@ -161,7 +161,7 @@ impl QueueBackend for MemoryBackend {
     }
 
     async fn dequeue(&self, ctx: QueueCtx, queues: &[&str]) -> QueueResult<Option<LeasedJob>> {
-        let now = Utc::now();
+        let now = QueueTimestamp::now();
 
         // ── Fast-path: Advisory Read Lock ───────────────────────────────────────
         // Advisory only: another worker may remove the candidate before we acquire
@@ -272,7 +272,7 @@ impl QueueBackend for MemoryBackend {
     ) -> QueueResult<()> {
         let mut jobs = self.jobs.write().await;
         // Ownership is checked at mutation time, after any lock contention.
-        let now = Utc::now();
+        let now = QueueTimestamp::now();
 
         let record = jobs
             .get_mut(&job_id)
@@ -330,11 +330,11 @@ impl QueueBackend for MemoryBackend {
         job_id: JobId,
         lease_token: LeaseToken,
         error: String,
-        retry_at: Option<DateTime<Utc>>,
+        retry_at: Option<QueueTimestamp>,
     ) -> QueueResult<()> {
         let mut jobs = self.jobs.write().await;
         // Ownership is checked at mutation time, after any lock contention.
-        let now = Utc::now();
+        let now = QueueTimestamp::now();
 
         let record = jobs
             .get_mut(&job_id)
@@ -425,7 +425,7 @@ impl QueueBackend for MemoryBackend {
             return Err(QueueError::InvalidConfig("progress must be 0..=100".into()));
         }
         let mut jobs = self.jobs.write().await;
-        let now = Utc::now();
+        let now = QueueTimestamp::now();
         let record = jobs
             .get_mut(&job_id)
             .filter(|r| r.tenant_id == ctx.tenant_id)
@@ -456,7 +456,7 @@ impl QueueBackend for MemoryBackend {
     ) -> QueueResult<()> {
         let mut jobs = self.jobs.write().await;
         // Ownership is checked at mutation time, after any lock contention.
-        let now = Utc::now();
+        let now = QueueTimestamp::now();
 
         let record = jobs
             .get_mut(&job_id)
@@ -502,9 +502,11 @@ impl QueueBackend for MemoryBackend {
             if now >= *lease_until {
                 return Err(QueueError::LeaseExpired);
             }
-            let extra = chrono::Duration::from_std(extra_time)
+            let extra = time::Duration::try_from(extra_time)
                 .map_err(|e| QueueError::Internal(format!("Invalid heartbeat duration: {e}")))?;
-            *lease_until += extra;
+            *lease_until = lease_until.checked_add(extra).ok_or_else(|| {
+                QueueError::InvalidConfig("Heartbeat deadline out of range".into())
+            })?;
             record.updated_at = now;
         }
 
@@ -525,7 +527,7 @@ impl QueueBackend for MemoryBackend {
     }
 
     async fn cancel(&self, ctx: QueueCtx, job_id: JobId) -> QueueResult<bool> {
-        let now = Utc::now();
+        let now = QueueTimestamp::now();
         let mut jobs = self.jobs.write().await;
 
         let record = jobs
@@ -668,7 +670,7 @@ mod tests {
             queue: "default".to_string(),
             priority: JobPriority::Normal,
             max_retries: 3,
-            run_at: chrono::Utc::now(),
+            run_at: crate::QueueTimestamp::now(),
             traceparent: None,
             idempotency_key: None,
         }
@@ -708,7 +710,7 @@ mod tests {
             // Poll through the lock acquisition: the old code captured its clock
             // before this wait and would allow the mutation using stale time.
             assert!(futures::poll!(pending.as_mut()).is_pending());
-            let deadline = Utc::now() + chrono::Duration::milliseconds(10);
+            let deadline = QueueTimestamp::now() + time::Duration::milliseconds(10);
             records.get_mut(&id).unwrap().status = JobStatus::Processing {
                 lease_until: deadline,
             };
@@ -747,7 +749,7 @@ mod tests {
         let record = backend.get_record(ctx.clone(), id.clone()).await.unwrap();
         assert_eq!(
             record.lease_until(),
-            Some(lease.lease_until + chrono::Duration::seconds(60))
+            Some(lease.lease_until + time::Duration::seconds(60))
         );
         backend
             .ack_complete(ctx, id, lease.lease_token, None)

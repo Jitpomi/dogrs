@@ -1,4 +1,4 @@
-use chrono::Utc;
+use crate::QueueTimestamp;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::time::interval;
@@ -22,7 +22,7 @@ pub struct LeaseReaper {
     /// (OOM, panic in execute).  Defaults to 1 second — the same as
     /// `QueueConfig::default().base_retry_backoff` — so reclaimed jobs
     /// experience at least one backoff cycle before being re-dequeued.
-    base_retry_backoff: chrono::Duration,
+    base_retry_backoff: time::Duration,
 }
 
 impl LeaseReaper {
@@ -31,7 +31,7 @@ impl LeaseReaper {
         Self {
             backend,
             interval: Duration::from_secs(30), // Run every 30 seconds
-            base_retry_backoff: chrono::Duration::seconds(1),
+            base_retry_backoff: time::Duration::seconds(1),
         }
     }
 
@@ -40,7 +40,7 @@ impl LeaseReaper {
         Self {
             backend,
             interval,
-            base_retry_backoff: chrono::Duration::seconds(1),
+            base_retry_backoff: time::Duration::seconds(1),
         }
     }
 
@@ -50,7 +50,7 @@ impl LeaseReaper {
     /// 1-second default, for example with the adapter's `base_retry_backoff`.
     pub fn with_backoff(mut self, backoff: std::time::Duration) -> Self {
         self.base_retry_backoff =
-            chrono::Duration::from_std(backoff).unwrap_or(chrono::Duration::seconds(1));
+            time::Duration::try_from(backoff).unwrap_or(time::Duration::seconds(1));
         self
     }
 
@@ -103,7 +103,7 @@ impl LeaseReaper {
     /// - Retry re-enqueue uses `priority_insert` (not `push_back`) to preserve priority
     ///   ordering — a reclaimed Critical job is not placed behind Normal/Low entries.
     pub async fn reap_expired_leases(&self) -> QueueResult<Vec<ReapOutcome>> {
-        let now = Utc::now();
+        let now = QueueTimestamp::now();
 
         // ── Phase 1: Collect IDs of expired leases under jobs.read() ───────────────
         // Only the job IDs are collected, not full records. The authoritative
@@ -133,7 +133,7 @@ impl LeaseReaper {
             String,
             crate::JobPriority,
             crate::JobId,
-            chrono::DateTime<Utc>,
+            crate::QueueTimestamp,
         )> = Vec::new();
         let mut events: Vec<JobEvent> = Vec::new();
         let mut outcomes: Vec<ReapOutcome> = Vec::new();
@@ -250,8 +250,8 @@ impl MemoryBackend {
                 ref mut lease_until,
             } = record.status
             {
-                *lease_until = Utc::now() - chrono::Duration::seconds(1);
-                record.updated_at = Utc::now();
+                *lease_until = QueueTimestamp::now() - time::Duration::seconds(1);
+                record.updated_at = QueueTimestamp::now();
             }
         }
         Ok(())
@@ -265,7 +265,7 @@ impl MemoryBackend {
     }
 
     /// Advance time concept (test helper - for Memory backend, this is a no-op since we use real time)
-    pub async fn advance_time_to(&self, _target_time: chrono::DateTime<Utc>) -> QueueResult<()> {
+    pub async fn advance_time_to(&self, _target_time: crate::QueueTimestamp) -> QueueResult<()> {
         // For memory backend, we can't actually advance time
         // Tests should use force_lease_expiry or similar helpers
         Ok(())
@@ -290,7 +290,7 @@ mod tests {
             queue: "default".to_string(),
             priority: JobPriority::Normal,
             max_retries: 3,
-            run_at: chrono::Utc::now(),
+            run_at: crate::QueueTimestamp::now(),
             traceparent: None,
             idempotency_key: None,
         }

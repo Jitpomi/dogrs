@@ -1,8 +1,8 @@
 //! Optional PostgreSQL ledger: indexed per-job rows, bounded pooling, server time.
 use super::durable::{DurableBackend, Operation, Outcome, StateStore, StoredRecord, TenantState};
+use crate::QueueTimestamp;
 use crate::{JobStatus, QueueError, QueueResult};
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use std::{
     sync::Arc,
     time::{Duration, SystemTime},
@@ -441,9 +441,9 @@ impl PostgresStore {
             }
         }
         if let Operation::Dequeue(queues, duration) = op {
-            let valid_duration = chrono::Duration::from_std(*duration)
+            let valid_duration = time::Duration::try_from(*duration)
                 .ok()
-                .and_then(|duration| Utc::now().checked_add_signed(duration))
+                .and_then(|duration| QueueTimestamp::now().checked_add(duration))
                 .is_some();
             if duration.is_zero()
                 || !valid_duration
@@ -483,7 +483,7 @@ impl PostgresStore {
             state.apply_at(
                 tenant,
                 &Operation::Enqueue(super::durable::metadata_message(message)),
-                Utc::now(),
+                QueueTimestamp::now(),
             )?;
             let stored = state.jobs.values().next().unwrap();
             let r = &stored.record;
@@ -534,7 +534,7 @@ impl PostgresStore {
             return Ok(Outcome::Id(row.get::<_, String>(0).into()));
         }
         if let Operation::Dequeue(queues, duration) = op {
-            if duration.is_zero() || chrono::Duration::from_std(*duration).is_err() {
+            if duration.is_zero() || time::Duration::try_from(*duration).is_err() {
                 return Err(QueueError::InvalidConfig(
                     "lease duration must be positive and representable".into(),
                 ));
@@ -671,8 +671,11 @@ impl PostgresStore {
                     serde_json::from_value(previous.clone()).map_err(error)?;
                 let mut state = TenantState::default();
                 state.jobs.insert(id.clone(), stored);
-                let outcome =
-                    state.apply_at(tenant, op, DateTime::from(row.get::<_, SystemTime>(1)))?;
+                let outcome = state.apply_at(
+                    tenant,
+                    op,
+                    QueueTimestamp::from(row.get::<_, SystemTime>(1)),
+                )?;
                 if matches!(outcome, Outcome::Canceled(false)) {
                     return Ok(outcome);
                 }
@@ -750,7 +753,7 @@ fn decode_payload(row: &tokio_postgres::Row) -> QueueResult<StoredRecord> {
     }
     Ok(stored)
 }
-fn eligible(stored: &StoredRecord) -> DateTime<Utc> {
+fn eligible(stored: &StoredRecord) -> QueueTimestamp {
     match stored.record.status {
         JobStatus::Retrying { retry_at } => retry_at.max(stored.record.message.run_at),
         _ => stored.record.message.run_at,

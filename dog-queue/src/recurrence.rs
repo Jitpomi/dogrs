@@ -1,8 +1,8 @@
 //! Durable recurrence independent of application jobs and storage providers.
 //! A backend must atomically advance the cursor and persist the occurrence delivery.
+use crate::QueueTimestamp;
 use crate::{Job, JobError, JobMessage, JobPriority, QueueCtx, QueueError, QueueResult};
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -14,7 +14,7 @@ pub struct IntervalCursor {
 }
 impl IntervalCursor {
     pub fn validate(&self) -> QueueResult<()> {
-        if self.every_seconds <= 0 || DateTime::from_timestamp(self.next, 0).is_none() {
+        if self.every_seconds <= 0 || QueueTimestamp::from_timestamp(self.next, 0).is_none() {
             return Err(QueueError::InvalidConfig(
                 "Invalid interval or UTC cursor".into(),
             ));
@@ -108,7 +108,7 @@ impl Template {
         .with_priority(self.priority)
         .with_max_retries(self.max_retries)
         .with_run_at(
-            DateTime::from_timestamp(occurrence.scheduled_at, 0)
+            QueueTimestamp::from_timestamp(occurrence.scheduled_at, 0)
                 .ok_or_else(|| QueueError::InvalidConfig("Invalid occurrence UTC time".into()))?,
         )
         .with_idempotency_key(occurrence.key()))
@@ -148,7 +148,7 @@ pub async fn dispatch<B: RecurrenceBackend + ?Sized>(
     ctx: &QueueCtx,
     id: &str,
     revision: &str,
-    now: DateTime<Utc>,
+    now: QueueTimestamp,
 ) -> QueueResult<Dispatch> {
     let Some(record) = backend.load(ctx, id).await? else {
         return Ok(Dispatch::Obsolete);
@@ -234,7 +234,7 @@ mod tests {
             )),
         };
         let ctx = QueueCtx::new("tenant");
-        let now = DateTime::from_timestamp(500, 0).unwrap();
+        let now = QueueTimestamp::from_timestamp(500, 0).unwrap();
         assert!(matches!(
             dispatch(&b, &ctx, "s", "old", now).await.unwrap(),
             Dispatch::Published(_)
@@ -296,7 +296,7 @@ mod tests {
             )),
         });
         let ctx = QueueCtx::new("tenant");
-        let now = DateTime::from_timestamp(500, 0).unwrap();
+        let now = QueueTimestamp::from_timestamp(500, 0).unwrap();
         let _ = tokio::join!(
             dispatch(&backend, &ctx, "s", "r", now),
             dispatch(&backend, &ctx, "s", "r", now)
@@ -316,7 +316,7 @@ mod tests {
                 &ctx,
                 "s",
                 &record.revision,
-                DateTime::from_timestamp(120, 0).unwrap()
+                QueueTimestamp::from_timestamp(120, 0).unwrap()
             )
             .await
             .unwrap(),

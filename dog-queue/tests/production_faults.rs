@@ -119,7 +119,10 @@ async fn postgres_recovers_after_partition_and_fences_expired_owner() {
         JobStatus::Completed { .. }
     ));
     backend
-        .purge_terminal_before(tenant, chrono::Utc::now() + chrono::Duration::seconds(1))
+        .purge_terminal_before(
+            tenant,
+            dog_queue::QueueTimestamp::now() + time::Duration::seconds(1),
+        )
         .await
         .unwrap();
     println!("PARTITION_RECOVERY_VERIFIED seconds={seconds} stale_owner_rejected=true");

@@ -312,14 +312,14 @@ async fn immediate_jobs_use_server_time_without_advancing_explicit_schedules() {
         .await
         .unwrap()
         .get(0);
-    let server_now = chrono::DateTime::<chrono::Utc>::from(server_now);
+    let server_now = dog_queue::QueueTimestamp::from(server_now);
     // Model the envelope produced by a caller whose clock is one hour ahead.
     // Exercise the real admission SQL, not a sleep or a changed database clock.
-    let caller_now = server_now + chrono::Duration::hours(1);
+    let caller_now = server_now + time::Duration::hours(1);
     for future in [false, true] {
         let requested = if future {
             // Future on the DB, but past on the simulated fast caller.
-            server_now + chrono::Duration::minutes(1)
+            server_now + time::Duration::minutes(1)
         } else {
             JobMessage::IMMEDIATE
         };
@@ -414,7 +414,10 @@ async fn parallel_claims_do_not_serialize_unrelated_jobs_or_duplicate_owners() {
     assert_eq!(ids.len(), 32);
     assert_eq!(
         backend
-            .purge_terminal_before(tenant, chrono::Utc::now() + chrono::Duration::seconds(1))
+            .purge_terminal_before(
+                tenant,
+                dog_queue::QueueTimestamp::now() + time::Duration::seconds(1)
+            )
             .await
             .unwrap(),
         32
@@ -485,7 +488,7 @@ async fn migration_preserves_jobs_and_fences_legacy_writers() {
     record.attempt = 1;
     record.start_processing(
         token.clone(),
-        chrono::Utc::now() + chrono::Duration::minutes(5),
+        dog_queue::QueueTimestamp::now() + time::Duration::minutes(5),
     );
     let state = serde_json::json!({"jobs":{id.as_str():{"record":record,"token":token}}});
     client
@@ -633,7 +636,10 @@ async fn retained_history_does_not_enter_the_claim_scan() {
     );
     assert_eq!(
         backend
-            .purge_terminal_before(tenant, chrono::Utc::now() + chrono::Duration::seconds(1))
+            .purge_terminal_before(
+                tenant,
+                dog_queue::QueueTimestamp::now() + time::Duration::seconds(1)
+            )
             .await
             .unwrap(),
         10001
@@ -739,7 +745,7 @@ async fn completion_waiting_on_row_lock_cannot_cross_lease_deadline() {
         .enqueue(
             tenant.clone(),
             JobMessage::new("fence", vec![7; 65536], "bytes", "q")
-                .with_run_at(chrono::Utc::now() - chrono::Duration::seconds(1)),
+                .with_run_at(dog_queue::QueueTimestamp::now() - time::Duration::seconds(1)),
         )
         .await
         .unwrap();

@@ -62,7 +62,11 @@ The workspace pins the TypeQL 3.15.0 backport of the unused Chrono formatter
 removal, the OAuth2 5.1 Chrono-to-Jiff proposal, and the merged RSKafka
 Chrono-to-Jiff change. The latter two pins require matching registry releases
 before publishing crates that depend on those APIs. The workspace audit
-continues to report the remaining Chrono dependency paths.
+checks the complete Cargo lockfile. The Netwatch 0.19.3 backport at `df3587c`
+disables the unused WMI Chrono feature on Windows. A Serde With 3.24.0 pin at
+`d1b147c` removes weak forwarding for the unused Chrono adapter from default
+feature resolution. DogRS queue timestamps use `QueueTimestamp` and retain
+the existing UTC timestamp string format in records.
 
 Iroh Blobs 0.105.0 is pinned to JITPOMI commit `ff6fbff`, which preserves
 automatic tag bytes using the time crate. Bao tree uses upstream's immutable

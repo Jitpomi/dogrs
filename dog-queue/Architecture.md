@@ -66,7 +66,7 @@ Event streams + distributed tracing + structured logging provide full visibility
 ### Zero-Copy Job Execution
 
 ```rust
-use chrono::{DateTime, Utc};
+use dog_queue::QueueTimestamp;
 use futures_core::Stream;
 use std::pin::Pin;
 
@@ -104,7 +104,7 @@ pub struct GenerateWaveformJob {
 ### Unified Storage Abstraction
 
 ```rust
-use chrono::{DateTime, Utc};
+use dog_queue::QueueTimestamp;
 use futures_core::Stream;
 use std::pin::Pin;
 
@@ -126,7 +126,7 @@ pub trait QueueBackend: Send + Sync {
     
     async fn ack_fail(
         &self, ctx: QueueCtx, job_id: JobId, lease_token: LeaseToken, 
-        error: String, retry_at: Option<DateTime<Utc>>
+        error: String, retry_at: Option<QueueTimestamp>
     ) -> QueueResult<()>;
     
     // Multi-tenant operations
@@ -213,7 +213,7 @@ pub struct JobMessage {
     pub queue: String,
     pub priority: JobPriority,
     pub max_retries: u32,
-    pub run_at: DateTime<Utc>,
+    pub run_at: QueueTimestamp,
     pub idempotency_key: Option<String>,
 }
 
@@ -224,11 +224,11 @@ pub struct JobRecord {
     pub message: JobMessage,
     pub status: JobStatus,
     pub attempt: u32,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: QueueTimestamp,
+    pub updated_at: QueueTimestamp,
     pub last_error: Option<String>,
     pub lease_token: Option<LeaseToken>,
-    pub lease_until: Option<DateTime<Utc>>,
+    pub lease_until: Option<QueueTimestamp>,
 }
 ```
 
@@ -237,11 +237,11 @@ pub struct JobRecord {
 pub enum JobStatus {
     Enqueued,
     Scheduled,
-    Processing { lease_until: DateTime<Utc> },
-    Retrying { retry_at: DateTime<Utc> },
-    Completed { completed_at: DateTime<Utc> },
-    Failed { failed_at: DateTime<Utc>, error: String },
-    Canceled { canceled_at: DateTime<Utc> },
+    Processing { lease_until: QueueTimestamp },
+    Retrying { retry_at: QueueTimestamp },
+    Completed { completed_at: QueueTimestamp },
+    Failed { failed_at: QueueTimestamp, error: String },
+    Canceled { canceled_at: QueueTimestamp },
 }
 ```
 

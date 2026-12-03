@@ -29,8 +29,8 @@ mod nats_batch;
 #[cfg(feature = "nats-async")]
 mod nats_records;
 
+use crate::QueueTimestamp;
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use futures_core::Stream;
 use std::pin::Pin;
 use std::time::Duration;
@@ -59,7 +59,7 @@ pub struct ReapOutcome {
     pub permanently_failed: bool,
     /// The scheduled retry time. `Some` when `permanently_failed = false`,
     /// `None` when `permanently_failed = true`.
-    pub retry_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub retry_at: Option<crate::QueueTimestamp>,
 }
 
 /// Type alias for boxed streams (stable Rust compatible)
@@ -118,7 +118,7 @@ pub trait QueueBackend: Send + Sync {
         job_id: JobId,
         lease_token: LeaseToken,
         error: String,
-        retry_at: Option<DateTime<Utc>>,
+        retry_at: Option<QueueTimestamp>,
     ) -> QueueResult<()>;
 
     /// Extend lease duration.

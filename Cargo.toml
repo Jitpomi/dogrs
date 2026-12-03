@@ -40,3 +40,5 @@ typeql = { git = "https://github.com/Jitpomi/typeql", rev = "b3c6e694ef9b96a5f4e
 oauth2 = { git = "https://github.com/ramosbugs/oauth2-rs", rev = "e58e7c2d2b889b45e51f844247c3281e7a2f8f86" }
 rskafka = { git = "https://github.com/influxdata/rskafka", rev = "05b54f742451bc1a9a032095677e0b4359671b50" }
 iroh-blobs = { git = "https://github.com/Jitpomi/iroh-blobs", rev = "ff6fbffa89e02617400cc4f081dc12053767e23f" }
+netwatch = { git = "https://github.com/Jitpomi/net-tools", rev = "df3587cd2830fbf50fecba14edcca9ed642b4c7f" }
+serde_with = { git = "https://github.com/Jitpomi/serde_with", rev = "d1b147c889b38eb4acc4bfe22de018ee8976e580" }
