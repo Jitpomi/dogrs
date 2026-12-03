@@ -32,7 +32,7 @@ A bounded raw read through the persons service:
 ```sh
 curl --fail http://127.0.0.1:3036/persons \
   -H 'Content-Type: application/json' -H 'x-service-method: read' \
-  -d '{"query":"match $p isa person; limit 10; fetch {\"person\": $p.*};"}'
+  -d '{"query":"match $p isa person; limit 10;"}'
 ```
 
 `x-service-method: write` selects a write transaction. Missing request payloads

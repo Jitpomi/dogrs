@@ -38,7 +38,8 @@ async fn main() -> Result<()> {
         )
         .fallback_service(
             tower_http::services::ServeDir::new("dog-examples/social-typedb/static")
-                .fallback(to_endpoint(http_service)),
+                .fallback(to_endpoint(http_service))
+                .call_fallback_on_method_not_allowed(true),
         );
 
     let listener = tokio::net::TcpListener::bind(&addr).await?;
