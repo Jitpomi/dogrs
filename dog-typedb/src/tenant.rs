@@ -350,10 +350,9 @@ impl TenantQueryPolicy {
             };
             let mut values = BTreeMap::<&str, &str>::new();
             let mut replacements = Vec::new();
-            let now = chrono::Utc::now()
-                .naive_utc()
-                .format("%Y-%m-%dT%H:%M:%S%.6f")
-                .to_string();
+            let now = time::OffsetDateTime::now_utc().format(time::macros::format_description!(
+                "[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:6]"
+            ))?;
             let revision = serde_json::to_string(&uuid::Uuid::new_v4().to_string())?;
             for (i, (name, slot)) in contract.slots.iter().enumerate() {
                 let m = captures.get(i + 1).unwrap();
@@ -372,7 +371,8 @@ impl TenantQueryPolicy {
                     continue;
                 }
                 if matches!(slot, Slot::Parameter(QueryParameter::DateTime)) {
-                    chrono::NaiveDateTime::parse_from_str(m.as_str(), "%Y-%m-%dT%H:%M:%S%.f")
+                    m.as_str()
+                        .parse::<typedb_driver::concept::temporal::Datetime>()
                         .map_err(|_| bad_request("Invalid UTC datetime literal"))?;
                     continue;
                 }

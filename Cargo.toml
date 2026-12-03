@@ -31,7 +31,7 @@ resolver = "2"
 [patch.crates-io]
 # Carry the nkeys update from nats-io/nats.rs#1712 until it ships.
 async-nats = { git = "https://github.com/nats-io/nats.rs", rev = "02b7321afb10507a58d55127ef0aa73b072a4f48" }
-typedb-driver = { git = "https://github.com/Jitpomi/typedb-driver", rev = "548a885bc3dee18a3a84fb3092e8b45dc9a4e081" }
+typedb-driver = { git = "https://github.com/Jitpomi/typedb-driver", rev = "a75ed63d0b85622efa3887300ffa735bced9f719" }
 postcard = { git = "https://github.com/Jitpomi/postcard", rev = "19366ad61aef3841f4af0791c4b366718da88349" }
 netlink-packet-core = { git = "https://github.com/Jitpomi/netlink-packet-core", rev = "8d50a3e68354700aaedc3c69b143b57329969c70" }
 bao-tree = { git = "https://github.com/n0-computer/bao-tree", rev = "d50f2b2ce4b2477f9c7bfa3c452914b9bc66b334" }

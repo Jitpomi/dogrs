@@ -37,13 +37,16 @@ Released upstream versions do not yet provide this entire combination. Root
 Cargo patches pin explicit, reviewable source commits, not renamed obsolete
 packages. JITPOMI owns the following compatibility branches and their maintenance:
 
-- TypeDB driver 3.13.6: `Jitpomi/typedb-driver` at `548a885`, based on the exact
+- TypeDB driver 3.13.6: `Jitpomi/typedb-driver` at `a75ed63`, based on the exact
   upstream release. Tonic/Prost move to 0.14; the channel uses its public Body
   and interceptor response-body types. Authentication injection, CA roots,
   hostname verification and transactions remain. The unused async-std normal
   dependency is removed, matching the prior registry package. The C client's
   sync feature stays explicit at its own dependency rather than forcing it onto
-  the asynchronous Rust test harness.
+  the asynchronous Rust test harness. The Cargo backport uses driver-owned
+  temporal values backed by time and tzdb. Rust callers that construct
+  temporal values must use the fork's temporal API. DogRS tested the live
+  database suite against TypeDB 3.13.6 and 3.15.0.
 - TypeDB protocol 3.13.4: `Jitpomi/typedb-protocol` at `2644e0d`, selected by the
   driver. Tonic/Prost generation uses unchanged protobuf definitions and a
   registry-provided protoc. TLS tests reject untrusted roots and wrong names.
