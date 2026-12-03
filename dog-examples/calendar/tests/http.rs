@@ -293,7 +293,7 @@ async fn events_queue_reminder_and_cancel_wins() {
     let (_dog, router) = build_app().await;
 
     // 1. Create event with start_time in the future to trigger delayed reminder queueing
-    let start_time = (chrono::Utc::now() + chrono::Duration::hours(2)).to_rfc3339();
+    let start_time = (jiff::Timestamp::now() + jiff::SignedDuration::from_hours(2)).to_string();
     let res = router
         .clone()
         .oneshot(
@@ -333,7 +333,7 @@ async fn events_queue_reminder_and_cancel_wins() {
 async fn events_patch_title_reschedules_reminder() {
     let (_dog, router) = build_app().await;
 
-    let start_time = (chrono::Utc::now() + chrono::Duration::hours(2)).to_rfc3339();
+    let start_time = (jiff::Timestamp::now() + jiff::SignedDuration::from_hours(2)).to_string();
     let res = router
         .clone()
         .oneshot(

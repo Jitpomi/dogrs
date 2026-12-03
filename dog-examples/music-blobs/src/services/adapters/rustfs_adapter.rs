@@ -1,7 +1,6 @@
 use crate::metadata::MimeDecoder;
 use crate::rustfs::RustFsState;
 use anyhow::Result;
-use chrono;
 use dashmap::DashMap;
 use dog_blob::BlobAdapter;
 use futures::StreamExt;
@@ -10,12 +9,18 @@ use serde_json::Value;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+fn now_rfc3339() -> String {
+    jiff::Timestamp::now()
+        .strftime("%Y-%m-%dT%H:%M:%S%.f+00:00")
+        .to_string()
+}
+
 /// Process-local playback session state
 #[derive(Debug, Clone)]
 pub struct PlaybackSession {
     pub status: PlaybackStatus,
     pub position: u64,
-    pub last_updated: chrono::DateTime<chrono::Utc>,
+    pub last_updated: jiff::Timestamp,
     pub last_activity: Instant,
 }
 
@@ -51,7 +56,7 @@ impl SessionManager {
         let session = PlaybackSession {
             status: PlaybackStatus::Playing,
             position: 0,
-            last_updated: chrono::Utc::now(),
+            last_updated: jiff::Timestamp::now(),
             last_activity: Instant::now(),
         };
 
@@ -67,7 +72,7 @@ impl SessionManager {
     ) -> Option<PlaybackSession> {
         self.sessions.get_mut(key).map(|mut session| {
             session.status = status;
-            session.last_updated = chrono::Utc::now();
+            session.last_updated = jiff::Timestamp::now();
             session.last_activity = Instant::now();
             if let Some(pos) = position {
                 session.position = pos;
@@ -443,7 +448,7 @@ impl RustFsAdapter {
                 "session_status": "paused",
                 "position": session.position,
                 "active_sessions": SESSION_MANAGER.get_active_sessions_count(),
-                "timestamp": chrono::Utc::now().to_rfc3339()
+                "timestamp": now_rfc3339()
             }))
         } else {
             println!("⚠️ No active session found for key: {}", key);
@@ -454,7 +459,7 @@ impl RustFsAdapter {
                 "message": "No active session found, but pause acknowledged",
                 "session_status": "not_found",
                 "active_sessions": SESSION_MANAGER.get_active_sessions_count(),
-                "timestamp": chrono::Utc::now().to_rfc3339()
+                "timestamp": now_rfc3339()
             }))
         }
     }
@@ -481,7 +486,7 @@ impl RustFsAdapter {
                 "session_status": "playing",
                 "position": session.position,
                 "active_sessions": SESSION_MANAGER.get_active_sessions_count(),
-                "timestamp": chrono::Utc::now().to_rfc3339()
+                "timestamp": now_rfc3339()
             }))
         } else {
             println!("⚠️ No active session found for key: {}", key);
@@ -492,7 +497,7 @@ impl RustFsAdapter {
                 "message": "No active session found, but resume acknowledged",
                 "session_status": "not_found",
                 "active_sessions": SESSION_MANAGER.get_active_sessions_count(),
-                "timestamp": chrono::Utc::now().to_rfc3339()
+                "timestamp": now_rfc3339()
             }))
         }
     }
@@ -518,7 +523,7 @@ impl RustFsAdapter {
                 "message": "Operation stopped successfully",
                 "session_status": "stopped",
                 "active_sessions": SESSION_MANAGER.get_active_sessions_count(),
-                "timestamp": chrono::Utc::now().to_rfc3339()
+                "timestamp": now_rfc3339()
             }))
         } else {
             // No session found, but acknowledge the stop request
@@ -529,7 +534,7 @@ impl RustFsAdapter {
                 "message": "No active operation found, but stop acknowledged",
                 "session_status": "not_found",
                 "active_sessions": SESSION_MANAGER.get_active_sessions_count(),
-                "timestamp": chrono::Utc::now().to_rfc3339()
+                "timestamp": now_rfc3339()
             }))
         }
     }
@@ -558,7 +563,7 @@ impl RustFsAdapter {
                     "key": key,
                     "message": "File deleted successfully",
                     "deleted": true,
-                    "timestamp": chrono::Utc::now().to_rfc3339()
+                    "timestamp": now_rfc3339()
                 }))
             }
             Err(e) => {
@@ -589,7 +594,7 @@ impl RustFsAdapter {
                 "message": "Operation stopped successfully",
                 "session_status": "stopped",
                 "active_sessions": SESSION_MANAGER.get_active_sessions_count(),
-                "timestamp": chrono::Utc::now().to_rfc3339()
+                "timestamp": now_rfc3339()
             }))
         } else {
             // No session found, but acknowledge the stop request
@@ -600,7 +605,7 @@ impl RustFsAdapter {
                 "message": "No active operation found, but stop acknowledged",
                 "session_status": "not_found",
                 "active_sessions": SESSION_MANAGER.get_active_sessions_count(),
-                "timestamp": chrono::Utc::now().to_rfc3339()
+                "timestamp": now_rfc3339()
             }))
         }
     }
@@ -629,7 +634,7 @@ impl RustFsAdapter {
             "cached": false,
             "sample_rate": 44100,
             "duration": 0.0, // Could be extracted from audio metadata if needed
-            "timestamp": chrono::Utc::now().to_rfc3339()
+            "timestamp": now_rfc3339()
         }))
     }
 

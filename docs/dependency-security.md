@@ -64,7 +64,8 @@ Chrono-to-Jiff change. The latter two pins require matching registry releases
 before publishing crates that depend on those APIs. The workspace audit
 continues to report the remaining Chrono dependency paths.
 
-Iroh blobs moves to registry 0.105 and Bao tree uses upstream's immutable
+Iroh Blobs 0.105.0 is pinned to JITPOMI commit `ff6fbff`, which preserves
+automatic tag bytes using the time crate. Bao tree uses upstream's immutable
 `d50f2b2` commit, which removes unused procedural macro support while retaining
 validation, streaming and filesystem features. The coroutine implementation
 remains; only the unused generator macro feature is removed. Blob hashes,

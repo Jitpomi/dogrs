@@ -42,7 +42,10 @@ async fn run_recovery_race<B: QueueBackend + 'static>(backend: B) -> Result<()> 
                     .enqueue(
                         ctx.clone(),
                         JobMessage::new("race", generate_payload_bytes(n), "bytes", "race")
-                            .with_run_at(chrono::Utc::now() - chrono::Duration::seconds(1))
+                            .with_run_at(
+                                (std::time::SystemTime::now() - std::time::Duration::from_secs(1))
+                                    .into(),
+                            )
                             .with_idempotency_key(n.to_string()),
                     )
                     .await?;
@@ -111,7 +114,10 @@ async fn seed_recovery_manifest<B: QueueBackend + 'static>(
                             "bytes",
                             "recovery",
                         )
-                        .with_run_at(chrono::Utc::now() - chrono::Duration::seconds(1))
+                        .with_run_at(
+                            (std::time::SystemTime::now() - std::time::Duration::from_secs(1))
+                                .into(),
+                        )
                         .with_idempotency_key(seed.to_string()),
                     )
                     .await?;

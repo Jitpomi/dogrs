@@ -307,11 +307,12 @@ async fn immediate_jobs_use_server_time_without_advancing_explicit_schedules() {
     .await
     .unwrap();
     let connection = tokio::spawn(connection);
-    let server_now: chrono::DateTime<chrono::Utc> = client
+    let server_now: std::time::SystemTime = client
         .query_one("SELECT clock_timestamp()", &[])
         .await
         .unwrap()
         .get(0);
+    let server_now = chrono::DateTime::<chrono::Utc>::from(server_now);
     // Model the envelope produced by a caller whose clock is one hour ahead.
     // Exercise the real admission SQL, not a sleep or a changed database clock.
     let caller_now = server_now + chrono::Duration::hours(1);
@@ -342,7 +343,7 @@ async fn immediate_jobs_use_server_time_without_advancing_explicit_schedules() {
                     (&message.job_type, Type::TEXT),
                     (&message.idempotency_key, Type::TEXT),
                     (&i32::from(message.priority.as_u8()), Type::INT4),
-                    (&requested, Type::TIMESTAMPTZ),
+                    (&std::time::SystemTime::from(requested), Type::TIMESTAMPTZ),
                     (&payload, Type::BYTEA),
                 ],
             )

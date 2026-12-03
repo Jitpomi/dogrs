@@ -7,13 +7,11 @@
 //! simple and platform‑agnostic – back‑ends can implement their own persistent
 //! scheduler and plug it in via the `SchedulerBackend` trait.
 
+pub use jiff_cron::Schedule;
+use jiff_cron_time::{tz::TimeZone, Timestamp};
 use std::collections::HashMap;
 use std::str::FromStr;
 use std::sync::Arc;
-use std::time::Duration;
-
-use chrono::Utc;
-pub use cron::Schedule;
 use tokio::sync::{oneshot, Mutex};
 use tokio::task::JoinHandle;
 use tokio::time::{sleep_until, Instant};
@@ -88,10 +86,11 @@ impl<B: QueueBackend + ?Sized + 'static> SchedulerBackend for InMemoryScheduler<
 
         // Spawn a background task that waits for each upcoming datetime and enqueues.
         let join_handle = tokio::spawn(async move {
-            for next in schedule.upcoming(Utc) {
-                let now = Utc::now();
-                if next > now {
-                    let dur = (next - now).to_std().unwrap_or(Duration::from_secs(0));
+            for next in schedule.upcoming(TimeZone::UTC) {
+                let delay = next.timestamp().duration_since(Timestamp::now());
+                if delay.is_positive() {
+                    let dur = std::time::Duration::try_from(delay)
+                        .expect("positive Jiff durations fit std::time::Duration");
                     let deadline = Instant::now() + dur;
                     tokio::select! {
                         _ = sleep_until(deadline) => {}
@@ -160,5 +159,21 @@ impl<B: QueueBackend + ?Sized + 'static> Scheduler<B> {
     /// Cancel a recurring schedule.
     pub fn cancel(&self, handle: ScheduleHandle) -> Result<(), QueueError> {
         self.inner.cancel(handle)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn seven_field_schedule_preserves_the_next_utc_occurrence() {
+        let schedule: Schedule = "30 15 10 29 FEB THU 2024".parse().unwrap();
+        let start: Timestamp = "2024-02-28T00:00:00Z".parse().unwrap();
+        let expected: Timestamp = "2024-02-29T10:15:30Z".parse().unwrap();
+        let mut occurrences = schedule.after(start.to_zoned(TimeZone::UTC));
+
+        assert_eq!(occurrences.next().unwrap().timestamp(), expected);
+        assert!(occurrences.next().is_none());
     }
 }

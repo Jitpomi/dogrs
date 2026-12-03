@@ -10,7 +10,7 @@ description = "Real-time collaborative calendar example demonstrating DogRS core
 anyhow = "1.0.102"
 async-trait = "0.1.89"
 axum = { version = "0.8.9", features = ["macros", "json", "ws"] }
-chrono = { version = "0.4.45", features = ["serde"] }
+jiff = "1.0.2"
 dog-transport = { path = "../../dog-transport", features = ["http"] }
 dog-core = { path = "../../dog-core", features = ["json", "adapters"] }
 dog-queue = { path = "../../dog-queue" }

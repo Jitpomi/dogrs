@@ -1388,7 +1388,6 @@ dependencies = [
  "anyhow",
  "async-trait",
  "bytes",
- "chrono",
  "dog-core",
  "dog-schema",
  "dog-schema-validator",
@@ -1398,6 +1397,7 @@ dependencies = [
  "http 1.5.0",
  "http-body",
  "http-body-util",
+ "jiff 1.1.0",
  "poem",
  "serde",
  "serde_json",
@@ -1506,7 +1506,6 @@ dependencies = [
  "async-trait",
  "axum",
  "bytes",
- "chrono",
  "dog-core",
  "dog-queue",
  "dog-schema",
@@ -1517,6 +1516,7 @@ dependencies = [
  "futures-util",
  "http 1.5.0",
  "http-body-util",
+ "jiff 1.1.0",
  "reqwest 0.13.5",
  "serde",
  "serde_json",
@@ -1914,18 +1914,6 @@ name = "critical-section"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "790eea4361631c5e7d22598ecd5723ff611904e3344ce8720784c93e3d83d40b"
-
-[[package]]
-name = "cron"
-version = "0.16.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "089df96cf6a25253b4b6b6744d86f91150a3d4df546f31a95def47976b8cba97"
-dependencies = [
- "chrono",
- "once_cell",
- "phf 0.11.3",
- "winnow 0.7.15",
-]
 
 [[package]]
 name = "crossbeam"
@@ -2453,13 +2441,14 @@ dependencies = [
  "bytes",
  "chrono",
  "criterion",
- "cron",
  "dashmap",
  "futures",
  "futures-core",
  "google-cloud-auth",
  "google-cloud-pubsub",
+ "jiff 0.2.46",
  "jiff 1.1.0",
+ "jiff-cron",
  "lapin",
  "opentelemetry 0.32.0",
  "opentelemetry_sdk 0.32.1",
@@ -2860,12 +2849,12 @@ dependencies = [
  "anyhow",
  "async-trait",
  "axum",
- "chrono",
  "dog-core",
  "dog-queue",
  "dog-transport",
  "dog-typedb",
  "dotenvy",
+ "jiff 1.1.0",
  "reqwest 0.13.5",
  "serde",
  "serde_json",
@@ -3579,7 +3568,6 @@ dependencies = [
  "async-trait",
  "aws-sdk-sqs",
  "axum",
- "chrono",
  "dog-core",
  "dog-queue",
  "dog-schema",
@@ -4101,13 +4089,11 @@ dependencies = [
 [[package]]
 name = "iroh-blobs"
 version = "0.105.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b9ef502f80b48a0d87bc6b4212a9140ecc2915e2683cb3f2606b9241fec4349a"
+source = "git+https://github.com/Jitpomi/iroh-blobs?rev=ff6fbffa89e02617400cc4f081dc12053767e23f#ff6fbffa89e02617400cc4f081dc12053767e23f"
 dependencies = [
  "bao-tree",
  "bytes",
  "cfg_aliases",
- "chrono",
  "constant_time_eq",
  "data-encoding",
  "derive_more",
@@ -4135,6 +4121,7 @@ dependencies = [
  "self_cell",
  "serde",
  "smallvec",
+ "time",
  "tokio",
  "tracing",
  "windows-sys 0.61.2",
@@ -4397,6 +4384,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0df46fc314b4f458aee614afcd8676ed6cb3637413aa359d47d2646cbc038b79"
 dependencies = [
  "log",
+]
+
+[[package]]
+name = "jiff-cron"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fa4804a5e6441082f7b8f2e840c639e489902aba5533c1e95c2fb7f0ab23d96c"
+dependencies = [
+ "jiff 0.2.46",
+ "phf",
+ "winnow",
 ]
 
 [[package]]
@@ -4885,7 +4883,6 @@ dependencies = [
  "axum",
  "base64 0.22.1",
  "bytes",
- "chrono",
  "dashmap",
  "dog-blob",
  "dog-core",
@@ -4893,6 +4890,7 @@ dependencies = [
  "dotenvy",
  "futures",
  "id3",
+ "jiff 1.1.0",
  "multer",
  "once_cell",
  "serde",
@@ -5843,54 +5841,36 @@ dependencies = [
 
 [[package]]
 name = "phf"
-version = "0.11.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1fd6780a80ae0c52cc120a26a1a42c1ae51b247a253e4e06113d23d2c2edd078"
-dependencies = [
- "phf_macros",
- "phf_shared 0.11.3",
-]
-
-[[package]]
-name = "phf"
 version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c1562dc717473dbaa4c1f85a36410e03c047b2e7df7f45ee938fbef64ae7fadf"
 dependencies = [
- "phf_shared 0.13.1",
+ "phf_macros",
+ "phf_shared",
  "serde",
 ]
 
 [[package]]
 name = "phf_generator"
-version = "0.11.3"
+version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3c80231409c20246a13fddb31776fb942c38553c51e871f8cbd687a4cfb5843d"
+checksum = "135ace3a761e564ec88c03a77317a7c6b80bb7f7135ef2544dbe054243b89737"
 dependencies = [
- "phf_shared 0.11.3",
- "rand 0.8.8",
+ "fastrand",
+ "phf_shared",
 ]
 
 [[package]]
 name = "phf_macros"
-version = "0.11.3"
+version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f84ac04429c13a7ff43785d75ad27569f2951ce0ffd30a3321230db2fc727216"
+checksum = "812f032b54b1e759ccd5f8b6677695d5268c588701effba24601f6932f8269ef"
 dependencies = [
  "phf_generator",
- "phf_shared 0.11.3",
+ "phf_shared",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
-]
-
-[[package]]
-name = "phf_shared"
-version = "0.11.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "67eabc2ef2a60eb7faa00097bd1ffdb5bd28e62bf39990626a582201b7a754e5"
-dependencies = [
- "siphasher",
 ]
 
 [[package]]
@@ -6191,7 +6171,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "851ca9db4932932d69f3ea811b1abe63087a0f740a47692619dd40d4899b68be"
 dependencies = [
  "bytes",
- "chrono",
  "fallible-iterator",
  "postgres-protocol",
  "serde_core",
@@ -8178,7 +8157,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -8386,7 +8365,7 @@ dependencies = [
  "log",
  "parking_lot 0.12.5",
  "percent-encoding",
- "phf 0.13.1",
+ "phf",
  "pin-project-lite",
  "postgres-protocol",
  "postgres-types",
@@ -8525,7 +8504,7 @@ dependencies = [
  "indexmap 2.14.2",
  "toml_datetime",
  "toml_parser",
- "winnow 1.0.5",
+ "winnow",
 ]
 
 [[package]]
@@ -8534,7 +8513,7 @@ version = "1.1.5+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "baa693a8032d7e1cada7d0041e96126df243179ff061456783ac7f12bda4744c"
 dependencies = [
- "winnow 1.0.5",
+ "winnow",
 ]
 
 [[package]]
@@ -9738,15 +9717,6 @@ name = "windows_x86_64_msvc"
 version = "0.52.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
-
-[[package]]
-name = "winnow"
-version = "0.7.15"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "df79d97927682d2fd8adb29682d1140b343be4ac0f08fd68b7765d9c059d3945"
-dependencies = [
- "memchr",
-]
 
 [[package]]
 name = "winnow"

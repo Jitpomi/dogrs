@@ -61,8 +61,10 @@ impl Job for RouteRebalancingJob {
             .map_err(|e| JobError::Permanent(format!("Operations service not found: {}", e)))?;
 
         // TypeDBAdapter::write() expects { "query": "insert ..." } — a raw TypeQL insert
-        let operation_id = format!("rebal-{}", chrono::Utc::now().timestamp_millis());
-        let event_time = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S").to_string();
+        let operation_id = format!("rebal-{}", jiff::Timestamp::now().as_millisecond());
+        let event_time = jiff::Timestamp::now()
+            .strftime("%Y-%m-%dT%H:%M:%S")
+            .to_string();
         let rebalancing_event = serde_json::json!({
             "operation-id": &operation_id,
             "status": "completed",

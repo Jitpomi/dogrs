@@ -217,7 +217,7 @@ mod tests {
     async fn queued_job_survives_backend_recreation() -> Result<()> {
         let tenant = format!(
             "fleet-test-{}",
-            chrono::Utc::now().timestamp_nanos_opt().unwrap_or_default()
+            i64::try_from(jiff::Timestamp::now().as_nanosecond()).unwrap_or_default()
         );
         let ctx = QueueCtx::new(tenant);
         let first = BackgroundSystem::new().await?;
